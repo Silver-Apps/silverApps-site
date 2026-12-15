@@ -1,6 +1,6 @@
 /* Hi-Tech service worker: shell cached for a network blip, cloud data never cached.
    Bump SHELL_VERSION when the shell changes so old copies are dropped. */
-const SHELL_VERSION = 'hitech-shell-v70';
+const SHELL_VERSION = 'hitech-shell-v71';
 const SHELL = ['./', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
