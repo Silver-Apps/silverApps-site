@@ -1162,7 +1162,7 @@ header #hname{-webkit-user-select:none;user-select:none}
  #app table.sl.tgrid .tag.cmh{margin-top:4px!important}
 }
 </style>
-</head><body>
+</head><body><script>try{var _t=localStorage.getItem("aql-theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <div id="bootmsg"><b>جاري تشغيل النظام…</b><span id="bootstep">لو الرسالة دي قعدت أكتر من ٣ ثواني، يبقى الملف مفتوح في معاينة سريعة مش في متصفح، أو الجافاسكريبت متوقف. افتح الملف من Safari أو Chrome نفسه.</span></div>
 <script>
 (function(){
@@ -4128,7 +4128,7 @@ const AXG=[["Home","الرئيسية",["dash"]],["Product information management
 const AXN={profile:"User profile",dash:"Role center",tree:"Released products · Item groups",inv:"On-hand inventory",count:"Counting journals",po:"Purchase orders",ord:"Sales orders",cust:"Customers",sales:"Sales transactions",pos:"Retail POS",wk:"Workers · Advances",users:"Users",set:"Parameters"};
 function nav(){$("#side").style.display=ME?"block":"none";$("#side").innerHTML=ME?AXG.map(g=>g[2].filter(can).map(t=>`<button class="${tab==t?"on":""}" onclick="go('${t}')">${TABS.find(x=>x[0]==t)[1]}</button>`).join("")).filter(Boolean).join('<div class="sep"></div>')+'<div class="sft">Powered by Silver Pyramids</div>':"";try{fbTabs()}catch(e){}}
 function avInner(u){return u.photo?`<img src="${u.photo}">`:(u.name||"?")[0]}
-function avMenu(){const it=(t,l)=>can(t)?`<button onclick="go('${t}');menu(0)">${l}</button>`:"";return `<div class="avw"><button class="av" id="avb" onclick="event.stopPropagation();menu()" title="الحساب">${avInner(ME)}</button><div class="menu" id="mn" onclick="event.stopPropagation()"><div class="mh"><b>${ME.name}</b><small>${ROLES[ME.role]} · ${ME.user}</small></div><button onclick="go('profile');menu(0)">الملف الشخصي</button>${it("users","المستخدمون")}${it("set","الإعدادات")}<button onclick="setLang(LANG=='en'?'ar':'en');menu(0)">${LANG=='en'?'العربية':'English'}</button><button class="dg" onclick="logout()">تسجيل الخروج</button></div></div>`}
+function avMenu(){const it=(t,l)=>can(t)?`<button onclick="go('${t}');menu(0)">${l}</button>`:"";return `<div class="avw"><button class="av" id="avb" onclick="event.stopPropagation();menu()" title="الحساب">${avInner(ME)}</button><div class="menu" id="mn" onclick="event.stopPropagation()"><div class="mh"><b>${ME.name}</b><small>${ROLES[ME.role]} · ${ME.user}</small></div><button onclick="go('profile');menu(0)">الملف الشخصي</button>${it("users","المستخدمون")}${it("set","الإعدادات")}<button onclick="fbTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'الوضع النهاري':'الوضع الليلي'}</button><button onclick="setLang(LANG=='en'?'ar':'en');menu(0)">${LANG=='en'?'العربية':'English'}</button><button class="dg" onclick="logout()">تسجيل الخروج</button></div></div>`}
 function menu(o){const m=$("#mn");if(!m)return;const on=o===undefined?!m.classList.contains("on"):!!o;m.classList.toggle("on",on);$("#avb").classList.toggle("on",on)}
 document.addEventListener("click",()=>menu(0));document.addEventListener("keydown",e=>{if(e.key=="Escape")menu(0)});
 function upPhoto(){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,160/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ME.photo=c.toDataURL("image/jpeg",.85);save();toast("تم حفظ الصورة");render()};im.src=r.result};r.readAsDataURL(fl)};inp.click()}
@@ -4147,7 +4147,7 @@ profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="gri
 <label>ملاحظات<textarea rows="3" style="width:100%" onchange="setMe('note',this.value)">${m.note||""}</textarea></label><p class="note">أي تعديل بيتحفظ تلقائي. الصلاحية: ${ROLES[m.role]}</p></div>
 <div class="card"><h3>تغيير كلمة المرور</h3><input id="pw0" type="password" placeholder="كلمة المرور الحالية" style="width:100%;margin:5px 0"><input id="pw1" type="password" placeholder="كلمة المرور الجديدة" style="width:100%;margin:5px 0"><input id="pw2" type="password" placeholder="تأكيد كلمة المرور" style="width:100%;margin:5px 0"><button class="b" onclick="chPw()">حفظ كلمة المرور</button></div></div>`},
 login(){return `<div class="login"><div class="card"><div class="logo">${S.cfg.logo?`<img src="${S.cfg.logo}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="off"><input id="lp" type="password" placeholder="كلمة المرور" onkeydown="if(event.key=='Enter')login()"><button class="b" style="width:100%" onclick="login()">دخول</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
-users(){return `<div class="grid g2"><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('باسورد أي حساب بيتغير من لوحة Firebase، أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
+users(){return `<div class="grid g2"><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
 <div class="card"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div><div class="row"><input id="np" type="password" placeholder="كلمة المرور"><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
 dash(){const val=S.items.reduce((a,i)=>a+stock(i)*i.cost,0),units=S.items.reduce((a,i)=>a+stock(i),0);
@@ -4180,7 +4180,7 @@ count(){const c=S.counts.find(x=>x.id==cntId)||null;
 sales(){const g={};S.sales.forEach(s=>{const k=s.inv||"-";const v=g[k]||(g[k]={no:k,t:s.t,cust:s.cust,type:s.type,pay:s.pay||"نقدي",n:0,tot:0});v.n++;v.tot+=+s.price||0;if(s.t<v.t)v.t=s.t});const L2=Object.values(g).sort((a,b)=>b.t-a.t).slice(0,30);return `<div class="card"><h3>الفواتير</h3>${L2.length?`<table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr>${L2.map(v=>`<tr><td class="rec">${v.no}</td><td>${new Date(v.t).toLocaleDateString(LOC())}</td><td>${v.cust||"-"}</td><td class="n">${v.n}</td><td class="n">${f(v.tot)}</td><td class="n"><button class="b s sm" onclick="printSale('${v.no}')">فاتورة</button></td></tr>`).join("")}</table>`:"<p class=\"note\">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>"}</div><div class="card" style="margin-top:16px"><h3>سجل المبيعات (آخر 30 يوم)</h3><table><tr><th>التاريخ</th><th>الموديل</th><th>النوع</th><th>السعر</th></tr>${S.sales.slice().sort((a,b)=>b.t-a.t).slice(0,40).map(s=>{const i=by(s.sku);return`<tr><td>${new Date(s.t).toLocaleDateString(LOC())}</td><td>${i.brand} ${i.cap}</td><td>${s.type}</td><td>${f(s.price)}</td></tr>`}).join("")}</table></div>`},
 set(){const D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
  return profileCard()+`<div class="card" style="margin-top:16px"><h3>إعدادات الجرد</h3><div class="row"><label><input type="checkbox" ${S.cfg.auto?"checked":""} onchange="S.cfg.auto=this.checked;save()"> جرد أسبوعي تلقائي</label><select onchange="S.cfg.day=+this.value;save()">${D.map((d,k)=>`<option value=${k} ${k==S.cfg.day?"selected":""}>${d}</option>`).join("")}</select><label>الساعة <input type="number" min=0 max=23 value="${S.cfg.hour}" style="width:70px" onchange="S.cfg.hour=+this.value;save()"></label></div></div>`+`<div class="card" style="margin-top:16px"><h3>${L('المزامنة والنسخ الاحتياطي','Sync and backup')}</h3><p class="note" id="syncstat">${syncLabel()}</p><div class="row"><button class="b s" onclick="dataExport()">${L('تصدير نسخة من البيانات','Export a copy of the data')}</button><label class="bk s">${L('استيراد نسخة','Import a copy')}<input id="impf" type="file" accept=".json,application/json" style="display:none" onchange="dataImport()"></label></div><div class="row" style="margin-top:8px"><button class="b s" onclick="syncPushNow()">${L('ارفع من الجهاز ده','Push from this device')}</button><button class="b s" onclick="syncPullNow()">${L('نزّل من السحابة','Pull from the cloud')}</button></div><p class="note">${L('التصدير بياخد ملف واحد فيه كل حاجة، والاستيراد بيرجّع النسخة دي على أي جهاز. المزامنة لو مفعّلة بتخلي الأجهزة تتشارك نفس البيانات أوتوماتيك.','Export writes one file with everything, import restores that copy on any device. When sync is on, the devices share the same data automatically.')}</p></div>`+
- `<div class="card" style="margin-top:16px;border-color:#efc9c9"><h3>${L('تفريغ كل البيانات','Empty all data')}</h3><p class="note">${L('بيمسح الشجرة كلها: الأقسام والبراندات والموديلات والأصناف. وكمان المبيعات والعملاء وطلبات العملاء والحركات وأوامر الشراء والجرد والسلف والشات والتنبيهات. المستخدمين التلاتة وبيانات المحل واللوجو بيفضلوا زي ما هما. بياخد نسخة كاملة على السحابة وعلى الجهاز قبل المسح، والمسح نفسه مالوش رجوع.','Clears the whole tree: sections, brands, models and items. Also sales, customers, customer orders, movements, purchase orders, counts, advances, chat and notifications. The three users, the shop profile and the logo stay. It takes a full copy to the cloud and to this device first, and the empty itself cannot be undone.')}</p><p><button class="b s delbtn" onclick="emptySystem()">${L('تفريغ كل البيانات','Empty all data')}</button></p></div>`}};
+ `<div class="card" style="margin-top:16px;border-color:#efc9c9"><h3>${L('تفريغ كل البيانات','Empty all data')}</h3><p class="note">${L('بيمسح الشجرة كلها: الأقسام والبراندات والموديلات والأصناف، وكمان المبيعات والعملاء وطلبات العملاء والحركات وأوامر الشراء والجرد والسلف والشات والتنبيهات. المستخدمين التلاتة وبيانات المحل واللوجو بيفضلوا زي ما هما.','Clears the whole tree: sections, brands, models and items. Also sales, customers, customer orders, movements, purchase orders, counts, advances, chat and notifications. The three users, the shop profile and the logo stay. It takes a full copy to the cloud and to this device first, and the empty itself cannot be undone.')}</p><p><button class="b s delbtn" onclick="emptySystem()">${L('تفريغ كل البيانات','Empty all data')}</button></p></div>`}};
 
 const shopQ=i=>i.units.filter(u=>(i.shop||[]).includes(u)).length,whQ=i=>stock(i)-shopQ(i);
 const dstr=t=>t?new Date(t).toLocaleDateString(LOC()):"-",iso=t=>t?new Date(t).toISOString().slice(0,10):"";
@@ -5130,9 +5130,9 @@ function dlgInv(m){if(!LAST)return;
 function lowStock(){return S.items.filter(i=>stock(i)<=i.min).sort((a,b)=>stock(a)-stock(b))}
 function dashInject(){if(!ME||tab!='dash')return;const a=document.getElementById('app');if(!a)return;
  const ls=lowStock();
- const rows=ls.slice(0,6).map(i=>`<tr><td>${i.name}<br><span class="note">${i.sku}</span></td><td><span class="tag r">${stock(i)}</span></td><td>${i.min}</td></tr>`).join('');
+ const rows=ls.slice(0,6).map(i=>`<tr><td data-l="${L('الصنف','Item')}">${i.name}<br><span class="note">${i.sku}</span></td><td data-l="${L('المتاح','On hand')}"><span class="tag r">${stock(i)}</span></td><td data-l="${L('الحد الأدنى','Minimum')}">${i.min}</td></tr>`).join('');
  const d=document.createElement('div');
- d.innerHTML=`<div class="card" style="margin-top:14px"><div class="row" style="align-items:center;gap:10px"><h3 style="margin:0">${L('أصناف محتاجة طلب','Items to reorder')}</h3><span class="tag ${ls.length?'r':'g'}">${ls.length}</span>${can2('act_po_new')?`<button class="b s sm" onclick="go('po')">${L('أوامر الشراء','Purchase orders')}</button>`:''}</div>${ls.length?`<table><tr><th>${L('الصنف','Item')}</th><th>${L('المتاح','On hand')}</th><th>${L('الحد الأدنى','Minimum')}</th></tr>${rows}</table>${ls.length>6?`<p class="note">${L('وفيه '+(ls.length-6)+' صنف كمان','Plus '+(ls.length-6)+' more')}</p>`:''}`:`<p class="note">${L('كل الأصناف فوق الحد الأدنى','Every item is above its minimum')}</p>`}</div>`;
+ d.innerHTML=`<div class="card" style="margin-top:14px"><div class="row" style="align-items:center;gap:10px"><h3 style="margin:0">${L('أصناف محتاجة طلب','Items to reorder')}</h3><span class="tag ${ls.length?'r':'g'}">${ls.length}</span>${can2('act_po_new')?`<button class="b s sm" onclick="go('po')">${L('أوامر الشراء','Purchase orders')}</button>`:''}</div>${ls.length?`<table class="tneed"><tr><th>${L('الصنف','Item')}</th><th>${L('المتاح','On hand')}</th><th>${L('الحد الأدنى','Minimum')}</th></tr>${rows}</table>${ls.length>6?`<p class="note">${L('وفيه '+(ls.length-6)+' صنف كمان','Plus '+(ls.length-6)+' more')}</p>`:''}`:`<p class="note">${L('كل الأصناف فوق الحد الأدنى','Every item is above its minimum')}</p>`}</div>`;
  a.appendChild(d.firstElementChild)}
 
 
@@ -6820,10 +6820,19 @@ dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1
 var FBIC={dash:'home',tree:'tree',inv:'scan',count:'count',po:'truck',pos:'cart',sales:'receipt',cust:'users',ord:'ord',wk:'wk',users:'users2',set:'set',profile:'users2'};
 var FBT=[["dash","الرئيسية"],["tree","شجرة الأصناف"],["inv","المخزن والباركود"],["count","الجرد"],["po","أوامر الشراء"],["pos","الكاشير"],["sales","المبيعات"],["cust","العملاء"]];
 
+var FBROLE=['المدير العام','مدير','مدير النظام','أمين المخزن','الكاشير','المحاسب'];
+function fbName(){
+  try{
+    if(typeof ME==='undefined'||!ME)return '';
+    var nm=String(ME.name||'').trim();
+    if(FBROLE.indexOf(nm)>=0&&ME.fname)nm=String(ME.fname);
+    return nm;
+  }catch(e){return ''}
+}
 function fbAv(){
   try{
     var ab=document.getElementById('avb');if(!ab)return;
-    var nm8=((typeof ME!=='undefined'&&ME&&ME.name)?String(ME.name):'').replace(/^ال/,'').trim();
+    var nm8=fbName().replace(/^ال/,'').trim();
     var ch=nm8?nm8.charAt(0):'?';
     if(ab.getAttribute('data-i')!==ch)ab.setAttribute('data-i',ch);
     var im=ab.querySelector('img');if(im)ab.removeChild(im);
@@ -6832,6 +6841,10 @@ function fbAv(){
       ab.style.setProperty('width',aw+'px','important');
       ab.style.setProperty('height',aw+'px','important');
       ab.style.setProperty('min-width',aw+'px','important');
+    var dk=document.documentElement.getAttribute('data-theme')==='dark';
+    ab.style.setProperty('background',dk?'#3a3b3c':'#e4e6eb','important');
+    ab.style.setProperty('color',dk?'#e4e6eb':'#050505','important');
+    ab.style.setProperty('border','0','important');
     }
   }catch(e){}
 }
@@ -6839,6 +6852,12 @@ function fbCan(t){try{return !!can(t)}catch(e){return false}}
 function fbTabs(){
   var el=document.getElementById('fbhTabs');if(!el)return;
   var me=(typeof ME!=='undefined'?ME:null);
+  try{
+    if(me&&me.role==='admin'&&String(me.name||'')==='المدير العام'&&!me.fname){
+      me.fname='عبدالرحمن';
+      if(typeof save==='function')save();
+    }
+  }catch(e){}
   var apps=document.getElementById('fbhApps');
   if(apps)apps.style.display=me?'':'none';
   if(!me){el.innerHTML='';return}
@@ -6960,5 +6979,282 @@ try{
   }catch(e){}
 })();
 try{fbTabs()}catch(e){}
+</script>
+<style id="aql-v107-css">
+/* ===== v107: one spacing + type + surface scale, Facebook-style, every screen ===== */
+:root{
+  --fb-s1:8px; --fb-s2:16px; --fb-s3:24px; --fb-s4:32px;
+  --fb-r:12px; --fb-rs:8px; --fb-ln:#e4e6eb; --fb-ln2:#f0f2f5;
+  --fb-tx:#050505; --fb-tx2:#65676b; --fb-tx3:#8a8d91; --fb-bg:#f0f2f5; --fb-soft:#f7f8fa;
+}
+body{background:var(--fb-bg)!important}
+
+/* ---- page frame ---- */
+main#app{padding:var(--fb-s3)!important;max-width:1080px!important}
+#body{background:var(--fb-bg)!important}
+
+/* ---- page title ---- */
+#app .ft{display:flex!important;align-items:baseline!important;gap:10px!important;margin:0 0 var(--fb-s2)!important;
+  padding:0 0 12px!important;border-bottom:1px solid var(--fb-ln)!important}
+#app .ft b{font-size:22px!important;line-height:1.25!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--fb-tx)!important}
+#app .ft small{font-size:11px!important;font-weight:600!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--fb-tx3)!important}
+
+/* ---- grids, cards, gaps ---- */
+#app .grid{gap:var(--fb-s2)!important}
+#app .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#app .grid+.grid,#app .grid+.card,#app .card+.grid,#app .card+.card{margin-top:var(--fb-s2)!important}
+#app .card{background:#fff!important;border:1px solid var(--fb-ln)!important;border-radius:var(--fb-r)!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.05)!important;padding:20px!important;margin:0!important}
+#app .card h3{font-size:15px!important;font-weight:600!important;color:var(--fb-tx)!important;margin:0 0 14px!important;
+  padding:0 0 0!important;border:0!important;line-height:1.3!important}
+#app .card h3 .n{font-size:12px!important;font-weight:600!important;color:var(--fb-tx2)!important}
+
+/* ---- kpi ---- */
+#app .kpi{padding:16px 18px!important;border-radius:var(--fb-r)!important}
+#app .kpi b{font-size:26px!important;line-height:1.2!important;font-weight:700!important}
+#app .kpi .note{font-size:12px!important;margin-top:2px!important}
+
+/* ---- tables ---- */
+#app table{width:100%!important;border-collapse:separate!important;border-spacing:0!important}
+#app table th{background:var(--fb-soft)!important;color:var(--fb-tx2)!important;font-size:12px!important;font-weight:600!important;
+  padding:11px 14px!important;border:0!important;border-bottom:1px solid var(--fb-ln)!important;white-space:nowrap;text-align:start}
+#app table td{padding:13px 14px!important;font-size:13.5px!important;color:var(--fb-tx)!important;
+  border:0!important;border-bottom:1px solid var(--fb-ln2)!important;vertical-align:middle}
+#app table tr:last-child td{border-bottom:0!important}
+#app table tr:hover td{background:#fafbfc}
+#app table .rec,#app table .skutok{font-size:12px!important;color:var(--fb-tx3)!important}
+
+/* ---- buttons ---- */
+#app .b{border-radius:var(--fb-rs)!important;font-weight:600!important;box-shadow:none!important;
+  min-height:36px!important;height:36px!important;padding:0 14px!important;font-size:13.5px!important}
+#app .b.s,#app .b.sm{min-height:32px!important;height:32px!important;padding:0 12px!important;font-size:12.5px!important}
+#app .b:active{transform:none!important}
+
+/* ---- fields ---- */
+#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{
+  border-radius:var(--fb-rs)!important;border:1px solid #ccd0d5!important;background:#fff!important;
+  font-size:14px!important;padding:9px 12px!important;min-height:40px!important;box-shadow:none!important}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:var(--o)!important;box-shadow:0 0 0 3px rgba(1,42,74,.10)!important}
+#app textarea{min-height:84px!important}
+#app label{font-size:12px!important;font-weight:600!important;color:var(--fb-tx2)!important;gap:6px!important}
+
+/* ---- rows, notes, tags ---- */
+#app .row{gap:12px!important}
+#app .note{font-size:12px!important;line-height:1.5!important;color:var(--fb-tx2)!important}
+#app .tag{font-size:11.5px!important;font-weight:600!important;padding:3px 8px!important;border-radius:6px!important}
+
+/* ---- tree panes ---- */
+#app .brow{border-radius:var(--fb-rs)!important;padding:10px 12px!important}
+#app .brow.on,#app .brow.sel{background:#eaf2fa!important}
+
+/* ---- phone ---- */
+@media (max-width:767px){
+  main#app{padding:var(--fb-s2) var(--fb-s2) calc(112px + env(safe-area-inset-bottom))!important;max-width:none!important}
+  #app .card{padding:16px!important;border-radius:var(--fb-r)!important}
+  #app .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  #app .ft{margin-bottom:12px!important;padding-bottom:10px!important}
+  #app .ft b{font-size:19px!important}
+  #app .kpi{padding:14px!important}
+  #app .kpi b{font-size:22px!important}
+  #app table th{padding:9px 10px!important;font-size:11px!important}
+  #app table td{padding:11px 10px!important;font-size:12.5px!important}
+  #app .b{min-height:34px!important;height:34px!important}
+}
+</style>
+<script id="aql-v107-js">
+function fbThemeSet(t){try{document.documentElement.setAttribute('data-theme',t);localStorage.setItem('aql-theme',t)}catch(e){}}
+function fbTheme(){
+  var cur=document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';
+  fbThemeSet(cur==='dark'?'light':'dark');
+  try{menu(0)}catch(e){}
+  try{render()}catch(e){}
+}
+function fbMoreToGrid(){
+  try{
+    var bs=document.querySelectorAll('#aqlbar button');
+    for(var i=0;i<bs.length;i++){
+      var t=bs[i].getAttribute('data-tab');
+      if(t==='more'&&bs[i].getAttribute('data-fbg')!=='1'){
+        bs[i].setAttribute('data-fbg','1');bs[i].removeAttribute('onclick');
+        bs[i].onclick=function(e){e.preventDefault();e.stopPropagation();fbApps(e)};
+      }
+    }
+  }catch(e){}
+}
+function fbA11y(){
+  try{
+    var desk=window.innerWidth>=768;
+    ['aqlbar','aqlmore','aqlscrim'].forEach(function(id){
+      var el=document.getElementById(id);if(!el)return;
+      if(desk){el.setAttribute('aria-hidden','true');el.setAttribute('inert','');}
+      else{el.removeAttribute('aria-hidden');el.removeAttribute('inert');}
+    });
+  }catch(e){}
+}
+try{window.addEventListener('resize',fbA11y);setInterval(fbA11y,1200);setInterval(fbMoreToGrid,900);fbA11y();fbMoreToGrid()}catch(e){}
+</script>
+<style id="aql-v107-theme">
+/* ================= light (default) + dark, Facebook palettes ================= */
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--bg:#18191a;--card:#242526;--pane:#242526;--tx:#e4e6eb;
+  --mu:#b0b3b8;--mu2:#8a8d91;--ln:#3e4042;--ln2:#3a3b3c;--o2:#3a3b3c;--sh:none;--ring:rgba(255,255,255,.12)}
+html[data-theme="dark"] body{background:#18191a!important;color:#e4e6eb!important}
+html[data-theme="dark"] #body{background:#18191a!important}
+html[data-theme="dark"] #app .card{background:#242526!important;border-color:#3e4042!important;box-shadow:none!important}
+html[data-theme="dark"] #app .card h3{color:#e4e6eb!important}
+html[data-theme="dark"] #app .ft{border-bottom-color:#3e4042!important}
+html[data-theme="dark"] #app .ft b{color:#e4e6eb!important}
+html[data-theme="dark"] #app .ft small{color:#b0b3b8!important}
+html[data-theme="dark"] #app table th{background:#2f3031!important;color:#b0b3b8!important;border-bottom-color:#3e4042!important}
+html[data-theme="dark"] #app table td{color:#e4e6eb!important;border-bottom-color:#3a3b3c!important}
+html[data-theme="dark"] #app table tr:hover td{background:#2f3031!important}
+html[data-theme="dark"] #app .note{color:#b0b3b8!important}
+html[data-theme="dark"] #app .kpi{background:#242526!important}
+html[data-theme="dark"] #app input:not([type=checkbox]):not([type=radio]),
+html[data-theme="dark"] #app select,html[data-theme="dark"] #app textarea{background:#3a3b3c!important;border-color:#3e4042!important;color:#e4e6eb!important}
+html[data-theme="dark"] #app label{color:#b0b3b8!important}
+/* dark: hardcoded text colours in the app must follow the theme */
+html[data-theme="dark"] #app *{color:#e4e6eb!important}
+html[data-theme="dark"] #app .b:not(.s){color:#fff!important}
+html[data-theme="dark"] #app .tag{background:#3a3b3c!important;color:#e4e6eb!important}
+html[data-theme="dark"] #app :is(.in,.kv,.mini,.pof-f,.pof-sr,.pof-w2,.empty,.hint,.box,.pill,.chip){background:#2f3031!important;border-color:#3e4042!important}
+html[data-theme="dark"] #app .lg{background:#3a3b3c!important;color:#e4e6eb!important;border-color:#3e4042!important}
+html[data-theme="dark"] #app .lg *{color:#e4e6eb!important}
+html[data-theme="dark"] #app .card :is(div,span,td,th){border-color:#3e4042}
+html[data-theme="dark"] #app .b.s{background:#3a3b3c!important;color:#e4e6eb!important;border-color:#3e4042!important}
+html[data-theme="dark"] #app .b.s:hover{background:#4e4f50!important}
+html[data-theme="dark"] #app .b.ok{color:#fff!important}
+html[data-theme="dark"] #app .brow.on,html[data-theme="dark"] #app .brow.sel{background:#3a3b3c!important}
+html[data-theme="dark"] #mn{background:#242526!important;border-color:#3e4042!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
+html[data-theme="dark"] #mn .mh{background:#2f3031!important;color:#e4e6eb!important}
+html[data-theme="dark"] #mn .mh small{color:#b0b3b8!important}
+html[data-theme="dark"] #mn button{color:#e4e6eb!important}
+html[data-theme="dark"] #mn button:hover{background:#3a3b3c!important}
+html[data-theme="dark"] .aqp{background:#242526!important;color:#e4e6eb!important}
+html[data-theme="dark"] .aqp-h{border-bottom-color:#3e4042!important}
+html[data-theme="dark"] .aqc-b{background:#242526!important;border-bottom-color:#3e4042!important}
+html[data-theme="dark"] .aqo{background:rgba(0,0,0,.6)!important}
+/* bar: light */
+html:not([data-theme="dark"]) header#fbh{background:#fff!important;border-bottom:1px solid #e4e6eb!important;box-shadow:none!important}
+html:not([data-theme="dark"]) #fbh .logo,html:not([data-theme="dark"]) #fbh #hname{color:#050505!important}
+html:not([data-theme="dark"]) #fbh #hmark{background:#fff!important;box-shadow:0 0 0 1px rgba(0,0,0,.08)!important}
+html:not([data-theme="dark"]) #fbh .fbh-sw{background:#f0f2f5!important}
+html:not([data-theme="dark"]) #fbh #fbhq{color:#050505!important}
+html:not([data-theme="dark"]) #fbh #fbhq::placeholder{color:#65676b!important}
+html:not([data-theme="dark"]) #fbh .fbh-sw .fbh-si{color:#65676b!important}
+html:not([data-theme="dark"]) #fbh .fbh-tab{color:#65676b!important}
+html:not([data-theme="dark"]) #fbh .fbh-tab:hover{background:#f0f2f5!important;color:#050505!important}
+html:not([data-theme="dark"]) #fbh .fbh-tab.on{color:#c4161c!important}
+html:not([data-theme="dark"]) #fbh .fbh-apps,html:not([data-theme="dark"]) #fbh .aqhb-b,
+html:not([data-theme="dark"]) #fbh .fbh-mag{background:#f0f2f5!important;color:#050505!important}
+html:not([data-theme="dark"]) #fbh .fbh-apps:hover,html:not([data-theme="dark"]) #fbh .aqhb-b:hover{background:#e4e6eb!important}
+html:not([data-theme="dark"]) #fbh #avb{background:#e4e6eb!important;border:0!important}
+html:not([data-theme="dark"]) #fbh #avb:before{color:#050505!important}
+#fbh #avb:before{color:inherit!important}
+html:not([data-theme="dark"]) #fbh #avb:after{border-color:#fff!important}
+html:not([data-theme="dark"]) #fbh .aqbadge{box-shadow:0 0 0 2px #fff!important}
+html:not([data-theme="dark"]) #fbh .fbh-res{background:#fff!important;border-color:#e4e6eb!important;box-shadow:0 12px 28px rgba(0,0,0,.16)!important}
+html:not([data-theme="dark"]) #fbh .fbh-r1{color:#050505!important}
+html:not([data-theme="dark"]) #fbh .fbh-r1:hover{background:#f0f2f5!important}
+html:not([data-theme="dark"]) #fbh .fbh-r1 .av{background:#f0f2f5!important;color:#050505!important}
+html:not([data-theme="dark"]) #fbh .fbh-h,html:not([data-theme="dark"]) #fbh .fbh-r1 small{color:#65676b!important}
+html:not([data-theme="dark"]) .fbap{background:#fff!important;border-color:#e4e6eb!important;box-shadow:0 16px 40px rgba(0,0,0,.18)!important}
+html:not([data-theme="dark"]) .fbap h5{color:#65676b!important}
+html:not([data-theme="dark"]) .fbap button{color:#050505!important}
+html:not([data-theme="dark"]) .fbap button:hover{background:#f0f2f5!important}
+html:not([data-theme="dark"]) .fbap button svg{color:#65676b!important}
+/* phone bottom bar: Facebook mobile */
+@media (max-width:767px){
+  #aqlbar{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;
+    background:#fff!important;border-top:1px solid #e4e6eb!important;box-shadow:none!important;
+    padding:0 0 env(safe-area-inset-bottom)!important;height:calc(49px + env(safe-area-inset-bottom))!important;gap:0!important}
+  #aqlbar button{min-height:49px!important;border-radius:0!important;font-size:0!important;gap:0!important;
+    padding:0!important;color:#65676b!important;flex:1}
+  #aqlbar button.on{background:none!important;color:#c4161c!important}
+  #aqlbar svg{width:24px!important;height:24px!important;stroke-width:1.9!important}
+  main#app{padding-bottom:calc(65px + env(safe-area-inset-bottom))!important}
+}
+html[data-theme="dark"] #aqlbar{background:#242526!important;border-top-color:#3e4042!important}
+html[data-theme="dark"] #aqlbar button{color:#b0b3b8!important}
+html[data-theme="dark"] #aqlbar button.on{color:#c4161c!important}
+/* dark: active tree row, selects, file-import label */
+html[data-theme="dark"] #app .brand.on,html[data-theme="dark"] #app .brand:hover{background:#3a3b3c!important;border-color:#3a3b3c!important}
+html[data-theme="dark"] #app .brand.on *,html[data-theme="dark"] #app .brand:hover *{color:#e4e6eb!important}
+html[data-theme="dark"] #app select,html[data-theme="dark"] #app input:not([type=checkbox]):not([type=radio]):not([type=color]),html[data-theme="dark"] #app textarea{background:#3a3b3c!important;color:#e4e6eb!important;border-color:#4e4f50!important}
+html[data-theme="dark"] #app select option{background:#242526!important;color:#e4e6eb!important}
+html[data-theme="dark"] #app .bk,html[data-theme="dark"] #app label.bk{background:#3a3b3c!important;color:#e4e6eb!important;border-color:#4e4f50!important}
+html[data-theme="dark"] #app .bk *{color:#e4e6eb!important}
+/* users table: keep the action buttons inside the card on one line */
+#app .card table td:last-child{width:1%!important}
+#app .card table th,#app .card table td{padding:9px 6px!important}
+#app .card table td .b.s.sm{height:27px!important;min-height:27px!important;padding:0 6px!important;font-size:11px!important;margin:0 1px!important;letter-spacing:0!important}
+/* phone: items-to-reorder table = one compact row per item */
+@media (max-width:767px){
+  #app table.tneed{display:block!important;width:100%!important}
+  #app table.tneed tr{display:grid!important;grid-template-columns:minmax(0,1fr) 62px 78px!important;gap:10px!important;align-items:center!important;
+    background:transparent!important;border:0!important;border-bottom:.5px solid rgba(0,0,0,.08)!important;border-radius:0!important;
+    box-shadow:none!important;padding:10px 2px!important;margin:0!important}
+  #app table.tneed tr:has(th){display:none!important}
+  #app table.tneed td{display:block!important;padding:0!important;border:0!important;min-width:0!important;
+    text-align:start!important;font-size:13px!important;line-height:1.35!important;white-space:normal!important}
+  #app table.tneed td::before{content:none!important}
+  #app table.tneed td:nth-child(2),#app table.tneed td:nth-child(3){display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;gap:3px!important}
+  #app table.tneed td:nth-child(2)::before,#app table.tneed td:nth-child(3)::before{
+    content:attr(data-l)!important;display:block!important;color:#8a8a8f!important;font-size:9.5px!important;white-space:nowrap!important;font-weight:500!important;line-height:1!important}
+  #app table.tneed td .note{display:block!important;color:#8a8a8f!important;font-size:11px!important;margin-top:2px!important}
+  #app table.tneed td:first-child{overflow-wrap:anywhere!important;word-break:break-word!important;padding-inline-end:10px!important}
+  #app table.tneed tr{gap:12px!important}
+  #app table.tneed td .tag{font-size:12px!important}
+  html[data-theme="dark"] #app table.tneed tr{border-bottom-color:rgba(255,255,255,.12)!important;background:transparent!important}
+  html[data-theme="dark"] #app table.tneed td::before{color:#b0b3b8!important}
+}
+/* users table: actions on one line, compact */
+#app .card table td{white-space:nowrap}
+#app .card table td .b.s.sm{height:30px!important;min-height:30px!important;padding:0 9px!important;font-size:12px!important;margin:0 2px 0 0!important}
+#app .card table td .row{gap:4px!important;flex-wrap:nowrap!important}
+/* settings: logo tile gets its own column, fields stack beside it */
+#app .pcard{display:grid!important;grid-template-columns:116px minmax(0,1fr)!important;gap:16px!important;align-items:start!important}
+#app .pcard>.big{width:116px!important;height:116px!important;border-radius:12px!important;margin:0!important;
+  display:grid!important;place-items:center!important;overflow:hidden!important}
+#app .pcard>.big img{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+#app .pcard>div[style]{min-width:0!important;flex:none!important}
+#app .pcard .row{gap:12px!important;flex-wrap:wrap!important;align-items:center!important}
+#app .pcard .row>input{flex:1 1 170px!important;min-width:0!important}
+@media (max-width:767px){
+  #app .pcard{grid-template-columns:1fr!important}
+  #app .pcard>.big{width:88px!important;height:88px!important}
+}
+</style>
+<script id="aql-v107-usricons">
+function fbUserBtns(){try{
+  if(typeof tab!=='undefined'&&tab!=='users')return;
+  var t=document.querySelector('#app table'); if(!t)return;
+  var M={'تعديل':'✎','الصلاحيات':'⚙','كلمة مرور':'🔒','مظهر':'◐','إيقاف':'⏸','تفعيل':'▶','حذف':'✕'};
+  t.querySelectorAll('td:last-child button').forEach(function(b){
+    var s=(b.textContent||'').trim(); if(!s||b.dataset.ic)return;
+    var ic=M[s]||'•';
+    b.dataset.ic=s; b.title=s; b.setAttribute('aria-label',s);
+    b.textContent=ic; b.style.fontSize='14px'; b.style.lineHeight='1';
+  });
+}catch(e){}}
+(function(){try{var r=window.render;if(typeof r==='function'&&!r.__ui){var w=function(){var v=r.apply(this,arguments);try{fbUserBtns()}catch(e){}return v};w.__ui=1;window.render=w}}catch(e){}})();
+setTimeout(fbUserBtns,1500);
+</script>
+<script id="aql-v107-darksweep">
+function fbDarkSweep(){try{
+  if((document.documentElement.getAttribute('data-theme')||'')!=='dark')return;
+  var els=document.querySelectorAll('#app *'),n=0;
+  for(var i=0;i<els.length&&n<900;i++){var e=els[i];if(e.dataset.dk)continue;
+    var bg=getComputedStyle(e).backgroundColor;
+    if(bg==='rgb(255, 255, 255)'||bg==='rgb(250, 250, 250)'||bg==='rgb(248, 248, 248)'||bg==='rgb(240, 242, 245)'){
+      e.style.setProperty('background','#242526','important');e.dataset.dk='1';n++;
+      var fixc=function(el){try{var c=getComputedStyle(el).color,m=c.match(/\d+/g);
+        if(m&&m.length>2&&(+m[0]+ +m[1]+ +m[2])/3<130){el.style.setProperty('color','#e4e6eb','important')}}catch(x){}};
+      fixc(e);var kk=e.querySelectorAll('*');for(var j=0;j<kk.length;j++)fixc(kk[j]);}
+  }
+}catch(e){}}
+setInterval(fbDarkSweep,1400);
+setTimeout(fbDarkSweep,1200);
 </script>
 </body></html>
