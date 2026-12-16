@@ -4179,9 +4179,9 @@ tree(){if(!S.tc||!S.tc.length){
    S.tc=Object.keys(g).map(function(k){return g[k]});
  }
  if(!S.tc.length)return '<div class="card"><h3>الأقسام</h3><p class="note">مفيش أصناف على المخزن المشترك لسه.</p></div>';
- if(treeView=="item"&&treeSel&&by(treeSel)){const x=by(treeSel);treeCat=tcOf(x);treeBrand=catObj(treeCat)&&catObj(treeCat).ub?x.brand:null}
+ if(treeView=="item"&&treeSel&&by(treeSel)){const x=by(treeSel);treeCat=tcOf(x);treeBrand=(!window.matchMedia||!window.matchMedia("(max-width:899px)").matches)&&catBrands(treeCat).indexOf(x.brand)>=0?x.brand:null}
  if(!treeCat||!catObj(treeCat)){const f=treeBrand&&S.tc.find(c=>c.ub&&catBrands(c.n).includes(treeBrand));treeCat=f?f.n:S.tc[0].n}
- if(treeBrand&&!(catObj(treeCat).ub&&catBrands(treeCat).includes(treeBrand)))treeBrand=null;
+ if(treeBrand&&catBrands(treeCat).indexOf(treeBrand)<0)treeBrand=null;
  const left=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">الأقسام والبراندات</h3><button class="b sm" onclick="addCat()">+ قسم</button></div>${S.tc.map((c,k)=>`<div class="brand ${c.n==treeCat&&!treeBrand?"on":""}" onclick="pickCat(${k})"><span class="lg">${c.n.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2)}</span><span class="n">${c.n}</span><span class="c">${catItems(c.n).length} صنف</span></div>`+(c.n==treeCat&&c.ub?catBrands(c.n).map((b,j)=>`<div class="brand sub ${b==treeBrand?"on":""}" onclick="pickBrand(${j})">${logo(b)}<span class="n">${b}</span><span class="c">${catItems(c.n).filter(i=>i.brand==b).length} موديل</span></div>`).join(""):"")).join("")}<p class="note hint">اضغط على قسم لعرض براندات أو أصناف القسم. دبل كليك على الصنف يفتح صفحة التعديل.</p></div>`;
  if(window.matchMedia&&window.matchMedia("(max-width:899px)").matches)return treePhone();
  return `<div class="grid tg" style="grid-template-columns:minmax(230px,300px) 1fr"><div>${left}</div><div>${treeView=="item"&&treeSel&&by(treeSel)?treeItem(by(treeSel)):treeBrand?brandModels(treeBrand):catPane(treeCat)}</div></div>`},
@@ -4249,7 +4249,7 @@ function treePhone(){
 }
 function catPane(n){const c=catObj(n),its=catItems(n),bs=catBrands(n);
  const bar=`<div class="ap"><span class="lbl">${n}</span>${c.ub?`<button class="b sm" onclick="addBrandTo()">+ براند</button>`:""}<button class="b sm" onclick="newItem()">+ ${n=="تكييفات"?"تكييف":"صنف"} جديد</button><button class="b s sm" onclick="if(treeSel&&by(treeSel)&&tcOf(by(treeSel))==treeCat)openItem(treeSel);else toast('اختار صنف الأول')">فتح / تعديل</button><button class="b s sm" onclick="renCat()">إعادة تسمية القسم</button><button class="b s sm" onclick="delCat()">حذف القسم</button></div>`;
- if(c.ub)return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${bs.length} براند · ${its.length} صنف · اضغط على براند لعرض موديلاته</span></div><table class="sl"><tr><th>البراند</th><th>عدد الموديلات</th><th>إجمالي المخزون</th></tr>${bs.map((b,j)=>`<tr style="cursor:pointer" onclick="pickBrand(${j})"><td><div class="row" style="margin:0">${logo(b)}<b>${b}</b></div></td><td>${its.filter(i=>i.brand==b).length}</td><td>${its.filter(i=>i.brand==b).reduce((a,i)=>a+stock(i),0)}</td></tr>`).join("")||'<tr><td colspan=3 class="note">لا توجد براندات في هذا القسم بعد. اضغط + براند.</td></tr>'}</table></div>`;
+ if(bs.length>1)return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${bs.length} براند · ${its.length} صنف · اضغط على براند لعرض موديلاته</span></div><table class="sl"><tr><th>البراند</th><th>عدد الموديلات</th><th>إجمالي المخزون</th></tr>${bs.map((b,j)=>`<tr style="cursor:pointer" onclick="pickBrand(${j})"><td><div class="row" style="margin:0">${logo(b)}<b>${b}</b></div></td><td>${its.filter(i=>i.brand==b).length}</td><td>${its.filter(i=>i.brand==b).reduce((a,i)=>a+stock(i),0)}</td></tr>`).join("")||'<tr><td colspan=3 class="note">لا توجد براندات في هذا القسم بعد. اضغط + براند.</td></tr>'}</table></div>`;
  return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${its.length} صنف · قسم بدون براندات، الأصناف تظهر مباشرة · دبل كليك على الصنف لفتح صفحة التعديل</span></div>${itemsTable(its,"لا توجد أصناف في هذا القسم بعد. اضغط + صنف جديد.")}</div>`}
 function delBrand(b){if(catItems(treeCat).some(i=>i.brand==b))return toast("لا يمكن حذف براند فيه موديلات");const c=catObj(treeCat);c.br=c.br.filter(x=>x!=b);if(!S.tc.some(x=>catBrands(x.n).includes(b)))delete S.brands[b];treeBrand=null;save();render()}
 function upLogo(b){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");const sc=Math.min(128/im.width,128/im.height);x.drawImage(im,(128-im.width*sc)/2,(128-im.height*sc)/2,im.width*sc,im.height*sc);S.brands[b]=S.brands[b]||{};S.brands[b].logo=c.toDataURL("image/png");save();toast("تم رفع لوجو "+b);render()};im.src=r.result};r.readAsDataURL(fl)};inp.click()}
@@ -4257,7 +4257,7 @@ function selRow(el,sku){treeSel=sku;document.querySelectorAll("tr.sel").forEach(
 function rowTap(el,sku){selRow(el,sku);if(window.matchMedia&&window.matchMedia("(max-width:899px)").matches)openItem(sku)}
 function openItem(sku){treeSel=sku;treeView="item";render()}
 function brandModels(b){const its=catItems(treeCat).filter(i=>i.brand==b);
-  const ac=treeCat=="تكييفات";return `<div class="ap"><span class="lbl">${treeCat} › ${b}</span><button class="b sm" onclick="newItem('${b.replace(/'/g,"")}')">+ ${ac?"تكييف":"صنف"} جديد</button><button class="b s sm" onclick="if(treeSel&&by(treeSel))openItem(treeSel);else toast('اختار صنف الأول')">فتح / تعديل</button><button class="b s sm" onclick="upLogo(treeBrand)">رفع لوجو ${b}</button><button class="b s sm" onclick="renBrand()">إعادة تسمية البراند</button>${its.length?"":`<button class="b s sm" onclick="delBrand(treeBrand)">حذف البراند</button>`}</div>
+  const ac=treeCat=="تكييفات";return `<div class="ap"><span class="lbl">${treeCat} › ${b}</span><button class="b s sm" onclick="treeBrand=null;treeSel=null;render()">← كل البراندات</button><button class="b sm" onclick="newItem('${b.replace(/'/g,"")}')">+ ${ac?"تكييف":"صنف"} جديد</button><button class="b s sm" onclick="if(treeSel&&by(treeSel))openItem(treeSel);else toast('اختار صنف الأول')">فتح / تعديل</button><button class="b s sm" onclick="upLogo(treeBrand)">رفع لوجو ${b}</button><button class="b s sm" onclick="renBrand()">إعادة تسمية البراند</button>${its.length?"":`<button class="b s sm" onclick="delBrand(treeBrand)">حذف البراند</button>`}</div>
  <div class="card"><div class="row">${logo(b,true)}<h3 style="margin:0">${b}</h3><span class="note hint">${its.length} صنف · دبل كليك على الصف لفتح صفحة الوصف والتعديل</span></div>${itemsTable(its,"لا توجد موديلات لهذا البراند بعد. اضغط + جديد.")}</div>`}
 async function newItem(b){if(!guard('act_item_new'))return;const c=catObj(treeCat);if(c.ub&&!b){b=(await promptT("البراند؟",treeBrand||catBrands(c.n)[0]||"","براند الصنف")||"").trim();if(!b)return;if(!catBrands(c.n).includes(b)){c.br.push(b);S.brands[b]=S.brands[b]||{logo:""}}}
  const ac=c.n=="تكييفات",n=(await promptT(ac?"اسم / وصف التكييف؟":"اسم الصنف؟",ac?"Split 1.5HP":"","صنف جديد")||"").trim();if(!n)return;const cap=ac?(await promptT("القدرة؟ (مثال 1.5HP)","1.5HP","القدرة")||""):"-";const sku=(b?b.replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase():"")||"IT";const sk=sku+"-"+(++S.seq);S.items.push({brand:b||"عام",sku:sk,name:(b?b+" ":"")+n,cap,cat:ac?"تكييفات سبليت":c.n,tc:c.n,desc:"",shop:[],cost:0,retail:0,whole:0,min:2,units:[],sold30:0,bc:genBc()});save();treeSel=sk;openItem(sk)}
@@ -4348,15 +4348,27 @@ function pkNorm(x){return String(x==null?"":x).toLowerCase().replace(/[\u0623\u0
 function pkFind(id){const t=pkNorm(pkS(id).q).split(/\s+/).filter(Boolean);const a=S.items.filter(i=>{const h=pkNorm(i.name+" "+(i.sku||"")+" "+(i.brand||"")+" "+(i.cap||""));return t.every(w=>h.indexOf(w)>=0)});return a.slice(0,7)}
 function pkList(id){const a=pkFind(id);if(!a.length)return '<div class="ipk-e">'+L('\u0645\u0641\u064a\u0634 \u0635\u0646\u0641 \u0628\u0627\u0644\u0627\u0633\u0645 \u062f\u0647','No item matches')+'</div>';return a.map(i=>'<button type="button" class="ipk-r" onmousedown="event.preventDefault();pkPick(\''+id+'\',\''+i.sku+'\')"><span class="ipk-n">'+i.name+'</span><span class="ipk-m">'+i.sku+(i.cap&&i.cap!='-'?' \u00b7 '+i.cap:'')+' \u00b7 '+L('\u0645\u062a\u0627\u062d','available')+' '+stock(i)+'</span></button>').join('')}
 function pkHTML(id,ph){const st=pkS(id);return '<div class="ipk" data-pk="'+id+'"><input class="ipk-q" id="ipkq-'+id+'" value="'+(st.q||'')+'" placeholder="'+ph+'" autocomplete="off" oninput="pkType(\''+id+'\',this.value)" onfocus="pkType(\''+id+'\',this.value)" onblur="setTimeout(function(){pkClose(\''+id+'\')},160)"><div class="ipk-l'+(st.open?' on':'')+'" id="ipkl-'+id+'">'+(st.open?pkList(id):'')+'</div></div>'}
-function pkType(id,v){const st=pkS(id);st.q=v;st.open=true;const l=$("#ipkl-"+id);if(l){l.innerHTML=pkList(id);l.classList.add("on")}}
+function pkType(id,v){const st=pkS(id);st.q=v;const l=$("#ipkl-"+id);if(!l)return;
+ if(!String(v||"").trim()){st.open=false;l.classList.remove("on");l.innerHTML="";return}
+ st.open=true;l.innerHTML=pkList(id);l.classList.add("on")}
 function pkClose(id){const st=pkS(id);st.open=false;const l=$("#ipkl-"+id);if(l){l.classList.remove("on");l.innerHTML=""}}
 function pkPick(id,sku){const st=pkS(id);st.q="";st.open=false;const l=$("#ipkl-"+id);if(l){l.innerHTML="";l.classList.remove("on")}const q=$("#ipkq-"+id);if(q)q.value="";const fn=PKCB[id]?window[PKCB[id]]:null;if(fn)fn(sku)}
 function pkFocusBack(id){setTimeout(function(){const e=$("#ipkq-"+id);if(e)e.focus()},0)}
 function pkPO(sku){pfRead();const i=by(sku);if(!i)return;
  const ex=poDraft.filter(l=>l.sku==i.sku)[0];
  if(ex){ex.q=(+ex.q||0)+1;toast(L('الصنف ده موجود بالفعل في الأمر، الكمية بقت '+ex.q,'That item is already on the order, quantity is now '+ex.q))}
- else poDraft.push({sku:i.sku,q:1,c:i.cost,dm:"a",dv:0});
- render();pkFocusBack("po")}
+ else{poDraft.push({sku:i.sku,q:1,c:i.cost,dm:"a",dv:0});toast(L('أضيف للأمر: '+i.name+' — الكمية 1','Added to the order: '+i.name+' — quantity 1'))}
+ render();pkPOHL(sku);pkFocusBack("po")}
+/* v101: after a pick the line that changed is scrolled into view and flashed, so an add is
+   never something that "just happened" somewhere else on the form. */
+function pkPOHL(sku){setTimeout(function(){
+  const k=poDraft.map(function(l){return l.sku}).indexOf(sku);
+  const tr=document.querySelectorAll('.pof-lines>tbody>tr')[k];
+  if(!tr)return;
+  try{tr.scrollIntoView({block:"nearest"})}catch(e){}
+  tr.style.transition="background .5s";tr.style.background="#e8f1fb";
+  setTimeout(function(){tr.style.background=""},1100);
+},0)}
 function pkOrd(sku){ofRead();const i=by(sku);if(!i)return;ordDraft.push({sku:i.sku,name:i.name,q:1,price:i.retail});render();pkFocusBack("ord")}
 function pkPOS(sku){const i=by(sku);if(!i)return;const u=i.units.filter(x=>!cart.some(c=>c.bc==x));if(!u.length)return toast('\u0627\u0644\u0635\u0646\u0641 \u0646\u0641\u062f \u0645\u0646 \u0627\u0644\u0645\u062e\u0632\u0648\u0646');const b=u.find(x=>i.shop.includes(x))||u[0];cart.push({bc:b,sku:i.sku,name:i.name,price:0});repr();pkFocusBack("pos")}
 function pkSwO(sku){const h=$("#sw-o");if(h)h.value=sku;const n=$("#sw-on");if(n&&by(sku))n.textContent=by(sku).name}
