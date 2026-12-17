@@ -4515,8 +4515,35 @@ function poDetail(p){const t=poTot(p),l=poLab(p),op=p.status=="open";
  </div>
  ${op?`<div class="row" style="margin-top:12px"><button class="b ok" onclick="recvPO('${p.id}')">${L('تسجيل استلام (يتولد باركود للوحدات المستلمة في المخزن)','Record a receipt (barcodes are generated for the units received into the warehouse)')}</button>${t.r==0?`<button class="b s" onclick="cancelPO('${p.id}')">${L('إلغاء الأمر','Cancel the order')}</button>`:`<span class="note">${L('الأمر فيه استلام جزئي، يفضل مفتوح لحد استلام الباقي','This order is partially received and stays open until the rest arrives')}</span>`}</div>`:""}
  <h3 style="margin-top:14px">${L('سجل الاستلام','Receipt log')}</h3>${p.log.map(x=>`<p class="note">${dstr(x.t)}: ${x.txt}</p>`).join("")||`<p class="note">${L('لا يوجد','None')}</p>`}</div>`}
-async function recvPO(id){if(!guard('act_po_recv'))return;const p=S.po.find(x=>x.id==id);const got=[];for(let k=0;k<p.lines.length;k++){const l=p.lines[k];const e=$("#rc-"+k);const q=e?Math.min(+e.value||0,l.q-l.r):0;if(q>0){const i=by(l.sku);const ss=await askSerials(l.sku,q);if(ss.length){l.r+=ss.length;got.push(l.sku+" x"+ss.length+(ss.length<q?" ("+(q-ss.length)+" بدون سيريال)":""))}}}
- if(!got.length)return toast("اكتب الكمية المستلمة");p.log.push({t:Date.now(),txt:"استلام: "+got.join("، ")});if(p.lines.every(l=>l.r>=l.q)){p.status="received";p.log.push({t:Date.now(),txt:"اكتمل الاستلام"})}save();toast(p.status=="received"?"تم استلام الأمر بالكامل":"تم الاستلام الجزئي، الأمر لسه مفتوح");render()}
+async function recvPO(id,opt){
+  var _q=!!(opt&&opt.quiet);
+  if(!guard('act_po_recv'))return {ok:false,msg:'مش مسموح لك بالاستلام'};
+  var p0=S.po.find(x=>x.id==id);
+  if(!p0)return {ok:false,msg:'الأمر مش موجود'};
+  var plan=[],got=[];
+  for(var k=0;k<p0.lines.length;k++){
+    var l=p0.lines[k],e=$("#rc-"+k),q=e?Math.min(+e.value||0,l.q-l.r):0;
+    if(q>0){
+      var ss=await askSerials(l.sku,q);
+      if(ss&&ss.length){plan.push({k:k,n:ss.length});got.push(l.sku+" x"+ss.length+(ss.length<q?" ("+(q-ss.length)+" بدون سيريال)":""))}
+    }
+  }
+  if(!got.length){
+    if(!_q)toast("اكتب الكمية المستلمة");
+    return {ok:false,code:'noqty',msg:"لم يتم تسجيل أي سيريال، والاستلام لم يتحفظ. امسح سيريال الوحدة أو اكتبه."};
+  }
+  /* the dialogs were async: a sync pull may have replaced the record, so take it fresh and write once */
+  var p=S.po.find(x=>x.id==id);
+  if(!p)return {ok:false,msg:'الأمر اختفى أثناء الحفظ، حاول تاني'};
+  for(var j=0;j<plan.length;j++){p.lines[plan[j].k].r+=plan[j].n}
+  p.ut=Date.now();
+  p.log.push({t:Date.now(),txt:"استلام: "+got.join("، ")});
+  if(p.lines.every(x=>x.r>=x.q)){p.status="received";p.log.push({t:Date.now(),txt:"اكتمل الاستلام"})}
+  save();render();
+  var _m=(p.status=="received"?"تم استلام الأمر بالكامل: ":"تم الاستلام الجزئي: ")+got.join("، ");
+  if(!_q)toast(_m);
+  return {ok:true,msg:_m,lines:plan.length};
+}
 async function cancelPO(id){if(await confirmT("إلغاء الأمر؟","إلغاء أمر الشراء","نعم، إلغاء","رجوع")){const p=S.po.find(x=>x.id==id);p.status="canceled";p.log.push({t:Date.now(),txt:"تم الإلغاء"});save();render()}}
 function ofRead(){if($("#oc-n"))OF={n:$("#oc-n").value,p:$("#oc-p").value,t:$("#oc-t").value,dv:$("#oc-dv").value,rd:$("#oc-rd").value,dep:$("#oc-dep").value,ds:$("#oc-ds").value,nt:$("#oc-nt").value}}
 function ordForm(){const tot=ordDraft.reduce((a,l)=>a+l.q*l.price,0)-(+OF.ds||0),dep=+OF.dep||0;
@@ -5670,11 +5697,18 @@ else go(H)}
     var total=el('div'); body.appendChild(total);
     var save=el('button'); save.type='button'; save.textContent=T('حفظ الاستلام','Save receipt');
     save.style.cssText='width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:#1d1d1f;color:#fff;font:600 14px inherit';
-    save.addEventListener('click',function(){
+    save.addEventListener('click',async function(){
+      if(save.__busy)return;
+      save.__busy=true;
+      var _lbl=save.textContent;
+      save.textContent=T('جاري الحفظ…','Saving…');
       ctx.lines.forEach(function(l){ l.inp.value=String(l.got) });
-      if(typeof recvPO==='function'){ recvPO(ctx.id); }
-      s.wrap.remove();
-      if(typeof toast==='function')toast(T('تم حفظ الاستلام','Receipt saved'));
+      var res=null;
+      try{ res=await recvPO(ctx.id,{quiet:true}); }
+      catch(e){ res={ok:false,msg:(e&&e.message)||T('حصل خطأ أثناء الحفظ','Something went wrong while saving')}; }
+      save.__busy=false; save.textContent=_lbl;
+      if(res&&res.ok){ s.wrap.remove(); if(typeof toast==='function')toast(res.msg); }
+      else{ warn(warnBox,(res&&res.msg)||T('لم يتم الحفظ','Nothing was saved')); }
     });
     body.appendChild(save);
     function render(){
