@@ -4338,7 +4338,7 @@ function brandModels(b){const its=catItems(treeCat).filter(i=>i.brand==b);
  <div class="card"><div class="row">${logo(b,true)}<h3 style="margin:0">${b}</h3><span class="note hint">${its.length} صنف · دبل كليك على الصف لفتح صفحة الوصف والتعديل</span></div>${itemsTable(its,"لا توجد موديلات لهذا البراند بعد. اضغط + جديد.")}</div>`}
 async function newItem(b){if(!guard('act_item_new'))return;const c=catObj(treeCat);if(c.ub&&!b){b=(await promptT("البراند؟",treeBrand||catBrands(c.n)[0]||"","براند الصنف")||"").trim();if(!b)return;if(!catBrands(c.n).includes(b)){c.br.push(b);S.brands[b]=S.brands[b]||{logo:""}}}
  const ac=c.n=="تكييفات",n=(await promptT(ac?"اسم / وصف التكييف؟":"اسم الصنف؟",ac?"Split 1.5HP":"","صنف جديد")||"").trim();if(!n)return;const cap=ac?(await promptT("القدرة؟ (مثال 1.5HP)","1.5HP","القدرة")||""):"-";const sku=(b?b.replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase():"")||"IT";const sk=sku+"-"+(++S.seq);S.items.push({brand:b||"عام",sku:sk,name:(b?b+" ":"")+n,cap,cat:ac?"تكييفات سبليت":c.n,tc:c.n,desc:"",shop:[],cost:0,retail:0,whole:0,min:2,units:[],sold30:0,bc:genBc()});save();treeSel=sk;openItem(sk)}
-const allBc=()=>{const m={};S.items.forEach(i=>{m[i.bc]=i.sku+" (باركود الموديل)";i.units.forEach(u=>m[u]=i.sku)});return m};
+const allBc=()=>{const m={};S.items.forEach(i=>{m[i.bc]=i.sku+" (باركود الموديل)";if(i.mbc)m[i.mbc]=i.sku+" (باركود المصنع)";i.units.forEach(u=>m[u]=i.sku)});return m};
 function genBc(){const m=allBc();let v;do{v="6221"+String(Math.floor(Math.random()*1e9)).padStart(9,"0")}while(m[v]);return v}
 
 /* ===== v73: a unit is identified by the serial printed on it, nothing else ===== */
@@ -4406,7 +4406,8 @@ async function regenBc(old){const v=await promptT(L('السيريال الصحي
 function treeItem(i){const pos=S.po.filter(p=>p.lines.some(l=>l.sku==i.sku));const mv=S.sales.filter(s=>s.sku==i.sku).sort((a,b)=>b.t-a.t);const sCnt=shopQ(i),wCnt=whQ(i);const cats=[...new Set(S.items.map(x=>x.cat))];const q=t=>String(t||"").replace(/"/g,"&quot;");
  return `<div class="ap"><button class="b s sm back" onclick="treeView='list';render()">${catObj(tcOf(i)).ub?"← رجوع لموديلات "+i.brand:"← رجوع لـ "+tcOf(i)}</button><button class="b sm" onclick="moveStock('${i.sku}','shop')">نقل للمحل</button><button class="b s sm" onclick="printLabels('${i.sku}')">طباعة ليبل</button><button class="b s sm delbtn" onclick="delModel('${i.sku}')">${L('حذف الموديل','Delete model')}</button><button class="b s sm" onclick="moveStock('${i.sku}','wh')">نقل للمخزن</button><span class="tag g">أي تعديل يتحفظ تلقائياً ويظهر في السيستم كله والكاشير</span></div>
  <div class="card" style="margin-bottom:10px"><div class="row" style="margin:0">${logo(i.brand,true)}<div><h3 style="margin:0">${i.name}</h3><span class="note"><span class="skutok">${i.sku}</span> · ${i.brand} · ${stock(i)?"في الاستوك":"نفد"}</span>${ch(i)}</div></div></div>
- <details class="fast" open><summary><span>عام<small>General</small></span></summary><div class="in"><div class="row"><label style="flex:1">اسم الصنف<br><input value="${q(i.name)}" style="width:100%" onchange="setF('name',this.value)"></label></div><label>وصف المنتج (يدوي)<textarea onchange="setF('desc',this.value)">${i.desc||""}</textarea></label><div class="row" style="margin-top:8px"><label>القدرة<br><input value="${q(i.cap)}" style="width:110px" onchange="setF('cap',this.value)"></label><label>المجموعة<br><input list="cl" value="${q(i.cat)}" style="width:180px" onchange="setF('cat',this.value)"><datalist id="cl">${cats.map(c=>`<option>${c}`).join("")}</datalist></label><label>الحد الأدنى<br><input type="number" value="${i.min}" style="width:90px" onchange="setF('min',this.value,1)"></label><label>القسم<br><select onchange="setTc(this.value)">${S.tc.map(c=>`<option ${c.n==tcOf(i)?"selected":""}>${c.n}</option>`).join("")}</select></label></div></div></details>
+ <details class="fast" open><summary><span>عام<small>General</small></span></summary><div class="in"><div class="row"><label style="flex:1">اسم الصنف<br><input value="${q(i.name)}" style="width:100%" onchange="setF('name',this.value)"></label></div>
+<div class="row" style="margin-top:8px"><label style="flex:1">باركود المصنع (EAN-8 / EAN-13)<br><input id="mbc-in" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" value="${q(i.mbc||'')}" style="width:100%;font-family:var(--f-mono)" onkeydown="mbcKey(event,'${i.sku}')" onchange="setMbc('${i.sku}',this.value)"><small class="note">امسح الباركود أو اكتبه. رقم التحقق لازم يكون صح، والباركود مايتكررش على صنف تاني.</small></label><button type="button" class="b s sm" onclick="mbcScan('${i.sku}')">مسح بالكاميرا</button></div><label>وصف المنتج (يدوي)<textarea onchange="setF('desc',this.value)">${i.desc||""}</textarea></label><div class="row" style="margin-top:8px"><label>القدرة<br><input value="${q(i.cap)}" style="width:110px" onchange="setF('cap',this.value)"></label><label>المجموعة<br><input list="cl" value="${q(i.cat)}" style="width:180px" onchange="setF('cat',this.value)"><datalist id="cl">${cats.map(c=>`<option>${c}`).join("")}</datalist></label><label>الحد الأدنى<br><input type="number" value="${i.min}" style="width:90px" onchange="setF('min',this.value,1)"></label><label>القسم<br><select onchange="setTc(this.value)">${S.tc.map(c=>`<option ${c.n==tcOf(i)?"selected":""}>${c.n}</option>`).join("")}</select></label></div></div></details>
  <details class="fast" open><summary><span>الأسعار<small>Price</small></span></summary><div class="in"><div class="row"><label>سعر البيع (يظهر في السيستم والكاشير والليبل)<br><input type="number" value="${i.retail}" style="width:200px" onchange="setF('retail',this.value,1)"></label><label>الجملة<br><input type="number" value="${i.whole}" style="width:120px" onchange="setF('whole',this.value,1)"></label>${can2('act_cost')?`<label>التكلفة<br><input type="number" value="${i.cost}" style="width:120px" onchange="setF('cost',this.value,1)"></label>`:''}</div></div></details>
  <details class="fast" open><summary><span>الباركود<small>Barcodes</small></span></summary><div class="in"><div class="row"><label>باركود الموديل (واحد لكل تكييف)<br><input class="rec" value="${q(i.bc)}" style="width:240px" onchange="setModelBc(this.value)"></label><div class="bc">${bcSvg(i.bc,40)}<br>${i.bc}</div></div><p class="note">كل وحدة ليها باركود خاص بيها. عدّل الباركود في الخانة. لا يُقبل باركود مكرر.</p>
  <table><tr><th>سيريال الوحدة</th><th></th><th>المكان</th><th></th></tr>${i.units.map(u=>`<tr><td><input class="rec" value="${q(u)}" style="width:230px" onchange="setUnitBc('${u}',this.value)"></td><td>${bcSvg(u,28)}</td><td><select onchange="unitLoc('${u}',this.value)"><option value="shop" ${i.shop.includes(u)?"selected":""}>المحل</option><option value="wh" ${i.shop.includes(u)?"":"selected"}>المخزن</option></select></td><td><button class="b s sm" onclick="regenBc('${u}')">تعديل السيريال</button></td></tr>`).join("")||'<tr><td colspan=4 class="note">لا توجد وحدات</td></tr>'}</table><p><button class="b s sm" onclick="addUnit()">+ وحدة جديدة بالسيريال</button></p></div></details>
@@ -4422,9 +4423,11 @@ function addToPO(sku){if(!guard('act_po_new'))return;const i=by(sku);PF={};poDra
 const PK={},PKCB={po:"pkPO",ord:"pkOrd",pos:"pkPOS",swO:"pkSwO",swI:"pkSwI"};
 function pkS(id){return PK[id]||(PK[id]={q:"",open:false})}
 function pkNorm(x){return String(x==null?"":x).toLowerCase().replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064a").replace(/\u0629/g,"\u0647")}
-function pkFind(id){const t=pkNorm(pkS(id).q).split(/\s+/).filter(Boolean);const a=S.items.filter(i=>{const h=pkNorm(i.name+" "+(i.sku||"")+" "+(i.brand||"")+" "+(i.cap||""));return t.every(w=>h.indexOf(w)>=0)});return a.slice(0,7)}
+function pkFind(id){const raw=pkS(id).q||'';const t=pkNorm(raw).split(/\s+/).filter(Boolean);const dg=String(raw).replace(/[^0-9]/g,'');
+ const a=S.items.filter(i=>{if(dg.length>=6){const mb=String(i.mbc||''),ib=String(i.bc||'');if((mb&&(mb.indexOf(dg)>=0||dg.indexOf(mb)>=0))||(ib&&ib.indexOf(dg)>=0))return true}
+  const h=pkNorm(i.name+" "+(i.sku||"")+" "+(i.brand||"")+" "+(i.cap||""));return t.every(w=>h.indexOf(w)>=0)});return a.slice(0,7)}
 function pkList(id){const a=pkFind(id);if(!a.length)return '<div class="ipk-e">'+L('\u0645\u0641\u064a\u0634 \u0635\u0646\u0641 \u0628\u0627\u0644\u0627\u0633\u0645 \u062f\u0647','No item matches')+'</div>';return a.map(i=>'<button type="button" class="ipk-r" onmousedown="event.preventDefault();pkPick(\''+id+'\',\''+i.sku+'\')"><span class="ipk-n">'+i.name+'</span><span class="ipk-m">'+i.sku+(i.cap&&i.cap!='-'?' \u00b7 '+i.cap:'')+' \u00b7 '+L('\u0645\u062a\u0627\u062d','available')+' '+stock(i)+'</span></button>').join('')}
-function pkHTML(id,ph){const st=pkS(id);return '<div class="ipk" data-pk="'+id+'"><input class="ipk-q" id="ipkq-'+id+'" value="'+(st.q||'')+'" placeholder="'+ph+'" autocomplete="off" oninput="pkType(\''+id+'\',this.value)" onfocus="pkType(\''+id+'\',this.value)" onblur="setTimeout(function(){pkClose(\''+id+'\')},160)"><div class="ipk-l'+(st.open?' on':'')+'" id="ipkl-'+id+'">'+(st.open?pkList(id):'')+'</div></div>'}
+function pkHTML(id,ph){const st=pkS(id);return '<div class="ipk" data-pk="'+id+'"><input class="ipk-q" id="ipkq-'+id+'" value="'+(st.q||'')+'" placeholder="'+ph+'" autocomplete="off" oninput="pkType(\''+id+'\',this.value)" onkeydown="pkKey(event,\''+id+'\')" onfocus="pkType(\''+id+'\',this.value)" onblur="setTimeout(function(){pkClose(\''+id+'\')},160)"><div class="ipk-l'+(st.open?' on':'')+'" id="ipkl-'+id+'">'+(st.open?pkList(id):'')+'</div></div>'}
 function pkType(id,v){const st=pkS(id);st.q=v;const l=$("#ipkl-"+id);if(!l)return;
  if(!String(v||"").trim()){st.open=false;l.classList.remove("on");l.innerHTML="";return}
  st.open=true;l.innerHTML=pkList(id);l.classList.add("on")}
@@ -8284,6 +8287,81 @@ html[data-theme="dark"] #app .pof .pof-uc{background:#123449;border-color:#173D5
   pointer-events:none!important;max-width:min(92vw,440px)!important;text-align:center!important}
 @media (min-width:900px){.toast{top:78px!important}}
 </style>
+<script id="aql-v131-mbc">
+/* ---- the manufacturer barcode: one per item, digits only, EAN-8 or EAN-13, check digit valid ---- */
+function eanValid(code){
+  var c=String(code||'').replace(/\s+/g,'');
+  if(!/^[0-9]+$/.test(c))return false;
+  if(c.length!==8&&c.length!==13)return false;
+  var d=c.split('').map(Number), last=d.pop(), sum=0, w=3;
+  for(var i=d.length-1;i>=0;i--){sum+=d[i]*w;w=(w===3?1:3)}
+  return ((10-(sum%10))%10)===last;
+}
+function mbcOwner(code,exceptSku){
+  var c=String(code||'').replace(/\s+/g,'');
+  return S.items.filter(function(i){return String(i.mbc||'')===c&&i.sku!==exceptSku})[0]||null;
+}
+function setMbc(sku,code){
+  var i=by(sku); if(!i)return false;
+  var c=String(code||'').replace(/[^0-9]/g,'');
+  if(!c){i.mbc='';i.ut=Date.now();save();render();return true}
+  if(!eanValid(c)){
+    toast(L('باركود المصنع غلط: لازم EAN-8 أو EAN-13 ورقم التحقق صح — '+c,'Not a valid EAN barcode: '+c));
+    render(); return false;
+  }
+  var o=mbcOwner(c,sku);
+  if(o){
+    toast(L('الباركود '+c+' مستخدم بالفعل للصنف: '+o.name+' ('+o.sku+')','Barcode '+c+' already belongs to '+o.name+' ('+o.sku+')'));
+    render(); return false;
+  }
+  i.mbc=c; i.ut=Date.now(); save(); render();
+  toast(L('باركود المصنع اتحفظ: '+c,'Manufacturer barcode saved: '+c));
+  return true;
+}
+/* a wedge scanner types the digits fast and presses Enter: nothing is lost, Enter commits */
+function mbcKey(e,sku){
+  if(e.key==='Enter'||e.keyCode===13){e.preventDefault();setMbc(sku,e.target.value);return}
+  if(e.key==='Escape'){e.preventDefault();e.target.value=(by(sku)||{}).mbc||'';e.target.blur()}
+}
+/* phone camera: EAN-13 and Code 128, same field */
+async function mbcScan(sku){
+  if(!('BarcodeDetector' in window))return toast(L('المتصفح ده مش بيدعم مسح الباركود بالكاميرا','This browser cannot scan with the camera'));
+  var stream=null, box=null;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    box=document.createElement('div');
+    box.id='mbc-cam';
+    box.style.cssText='position:fixed;inset:0;z-index:120;background:#000;display:flex;align-items:center;justify-content:center';
+    var v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true;
+    v.style.cssText='width:100%;height:100%;object-fit:cover';
+    var close=document.createElement('button'); close.type='button'; close.textContent='×';
+    close.style.cssText='position:absolute;top:14px;inset-inline-end:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;line-height:1';
+    close.onclick=function(){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){};box.remove()};
+    box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
+    v.srcObject=stream; await v.play();
+    var det=new BarcodeDetector({formats:['ean_13','ean_8','code_128']});
+    var stop=false; close.addEventListener('click',function(){stop=true});
+    while(!stop){
+      await new Promise(function(r){setTimeout(r,220)});
+      var codes=await det.detect(v).catch(function(){return []});
+      if(codes&&codes.length){var raw=codes[0].rawValue||'';close.onclick();setMbc(sku,raw);return}
+    }
+  }catch(e){
+    try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(x){}
+    try{if(box)box.remove()}catch(x){}
+    toast(L('تعذر فتح الكاميرا','Could not open the camera'));
+  }
+}
+</script>
+<script id="aql-v132-pkkey">
+/* a wedge scanner ends with Enter: the search box swallows it and takes the top hit, never a form submit */
+function pkKey(e,id){
+  if(e.key!=='Enter'&&e.keyCode!==13)return;
+  e.preventDefault(); e.stopPropagation();
+  var a=pkFind(id); if(a&&a.length){pkPick(id,a[0].sku)}
+  return false;
+}
+</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
