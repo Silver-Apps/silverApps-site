@@ -5410,7 +5410,7 @@ else go(H)}
       b.addEventListener('click',function(){ if(clickTab(it[0])){closeMore();syncBar();} });
       grid.appendChild(b);
     });
-    var out=document.createElement('button'); out.type='button'; out.textContent=T('خروج','Sign out');
+    var out=document.createElement('button'); out.type='button'; out.textContent=T('خروج','Sign out'); out.setAttribute('data-aqsign','1');
     out.style.gridColumn='1 / -1';
     out.addEventListener('click',function(){
       var b=[].slice.call(document.querySelectorAll('header button, #app button')).filter(function(x){return /خروج|Sign out/.test(x.textContent||'')})[0];
@@ -5418,8 +5418,8 @@ else go(H)}
     });
     grid.appendChild(out);
   }
-  function toggleMore(){ var m=$('#aqlmore'),s=$('#aqlscrim'); if(!m)return; var open=!m.classList.contains('open'); m.classList.toggle('open',open); s.classList.toggle('open',open); }
-  function closeMore(){ var m=$('#aqlmore'),s=$('#aqlscrim'); if(m)m.classList.remove('open'); if(s)s.classList.remove('open'); }
+  function toggleMore(){ var m=$('#aqlmore'),s=$('#aqlscrim'); if(!m)return; var open=!m.classList.contains('open'); m.classList.toggle('open',open); s.classList.toggle('open',open); try{document.body.classList.toggle('aq-sheetopen',open)}catch(e){} if(open){setTimeout(function(){try{var mm=document.getElementById('aqlmore');if(!mm)return;var secs=mm.querySelectorAll('.am-sec');for(var i=0;i<secs.length;i++){if(!secs[i].querySelector('.am-t'))continue;secs[i].classList.remove('am-open');secs[i].classList.add('am-closed')}mm.classList.remove('am-hasopen')}catch(e){}},0)} }
+  function closeMore(){ var m=$('#aqlmore'),s=$('#aqlscrim'); if(m)m.classList.remove('open'); if(s)s.classList.remove('open'); try{document.body.classList.remove('aq-sheetopen')}catch(e){} }
 
   function hint(){
     var app=$('#app');
@@ -5936,6 +5936,7 @@ else go(H)}
     b.appendChild(i); b.appendChild(l); b.appendChild(c);
   }
   function regroup(){
+    if(document.body&&document.body.classList&&document.body.classList.contains('aq-sheetopen'))return;
     var grid=$('#aqlmore .am-g'); if(!grid) return;
     var btns=[].slice.call(grid.querySelectorAll('button')); if(!btns.length) return;
     var byLabel={}; btns.forEach(function(b){ var k=orig(b); if(k&&!byLabel[k]) byLabel[k]=b; });
@@ -7273,6 +7274,7 @@ html[data-theme="dark"] #aqlmore .am-all button:active{background:#123449!import
     m.classList.remove('am-hasopen');
   }
   function build(){
+    if(document.body&&document.body.classList&&document.body.classList.contains('aq-sheetopen'))return;
     var m=document.getElementById('aqlmore'); if(!m) return;
     if(!m.classList.contains('open')){ m.setAttribute('data-was',''); return; }
     if(m.getAttribute('data-was')!=='1'){ m.setAttribute('data-was','1'); reset(m); }
@@ -7373,6 +7375,34 @@ html[data-theme="dark"] #app .card .row:has(>label input[type=checkbox])>label>i
 }
 /* ---- 3) no bottom bar for a signed-out user ---- */
 body.aq-noauth #aqlbar,body:has(#app.islogin) #aqlbar{display:none!important}
+/* the sheet dims the whole page, header included; the header stops taking taps */
+#aqlscrim{z-index:70!important}
+#aqlmore{z-index:80!important}
+body:has(#aqlscrim.open) header#fbh,body:has(#aqlscrim.open) #aqlbar{pointer-events:none!important}
+/* sign-out reads as a destructive action, not a disabled one */
+#aqlmore [data-aqsign="1"]{color:var(--o)!important;font-weight:700!important}
+#aqlmore [data-aqsign="1"] .am-ic{color:inherit!important}
+html[data-theme="dark"] #aqlmore [data-aqsign="1"]{color:var(--o-l,#8FC4E8)!important}
+/* the sheet is one surface: header row, section rows and sign-out follow the theme */
+#aqlmore .am-h{display:flex!important;align-items:center!important;gap:8px!important}
+#aqlmore .am-h b{margin-inline-end:auto!important}
+#aqlmore #phlangrow{margin-inline-start:0!important}
+html[data-theme="dark"] #aqlmore{background:#0A2233!important}
+html[data-theme="dark"] #aqlmore .am-card{background:#123449!important;border-color:#173D55!important;box-shadow:none!important}
+html[data-theme="dark"] #aqlmore .am-r{background:transparent!important;color:#E6EEF5!important}
+html[data-theme="dark"] #aqlmore .am-r+.am-r{border-top-color:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] #aqlmore .am-t{color:#A7BECD!important}
+html[data-theme="dark"] #aqlmore .am-h b{color:#E6EEF5!important}
+html[data-theme="dark"] #aqlmore .am-ic{color:#A7BECD!important}
+html[data-theme="dark"] #aqlmore .am-c{color:#7C93A6!important}
+html[data-theme="dark"] #aqlmore #aqlmorex{background:#173D55!important;color:#E6EEF5!important;border-color:#173D55!important}
+html[data-theme="dark"] #aqlmore #phlangrow{background:#173D55!important;color:#E6EEF5!important;border-color:#173D55!important}
+html[data-theme="dark"] #aqlmore [data-aqsign="1"]{color:#9CC8E8!important}
+html[data-theme="dark"] #aqlmore .am-r[data-aqsign="1"],html[data-theme="dark"] #aqlmore [data-aqsign="1"]{color:var(--o-l,#8FC4E8)!important;background:transparent!important}
+/* fixed logo boxes: the artwork never reflows while it paints */
+header .logo img,header .logo .lr img{width:64px!important;height:30px!important;object-fit:contain!important;transform:none!important;aspect-ratio:64/30}
+.login .logo img,.login .logo .lr img{width:220px!important;height:103px!important;object-fit:contain!important;transform:none!important}
+#app .pcard>.big img{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
   /* phone pill: his reference, 16 Dec. solid card surface, hairline, soft shadow, no blur */
   #aqlbar{position:fixed!important;left:16px!important;right:16px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;z-index:30!important;
     display:flex!important;align-items:center!important;justify-content:space-between!important;gap:0!important;
@@ -7500,25 +7530,17 @@ body.aq-noauth #aqlbar,body:has(#app.islogin) #aqlbar{display:none!important}
   window.openLangPicker=openLangPicker;
   var PH_DUPS=['الرئيسية','Home','الكاشير','Cashier','شجرة الأصناف','Items','المبيعات','Sales','الملف الشخصي','Profile'];
   function sheetDedupe(){
-    var m=document.getElementById('aqlmore'); if(!m||!m.classList.contains('open'))return;
+    var m=document.getElementById('aqlmore'); if(!m)return;
     m.querySelectorAll('.am-r').forEach(function(b){
       var t=(b.getAttribute('data-lbl')||b.textContent||'').trim();
       if(PH_DUPS.indexOf(t)>=0)b.classList.add('ph-hide');
     });
-    var g=m.querySelector('.am-g'); if(!g)return;
-    if(!g.querySelector('#phlangrow')){
-      var card=null, secs=g.querySelectorAll('.am-sec');
-      for(var i=0;i<secs.length;i++){
-        var h=secs[i].querySelector('.am-t');
-        if(h&&/النظام|System/.test(h.textContent)){card=secs[i].querySelector('.am-card');break}
-      }
-      if(card){
-        var b=document.createElement('button'); b.type='button'; b.id='phlangrow'; b.className='am-r';
-        b.setAttribute('data-lbl','اللغة');
-        b.innerHTML='<span class="am-ic"></span><span class="am-l">اللغة</span><span class="am-c">‹</span>';
-        b.onclick=function(e){e.stopPropagation(); openLangPicker()};
-        card.insertBefore(b, card.firstChild);
-      }
+    var hd=m.querySelector('.am-h');
+    if(hd&&!m.querySelector('#phlangrow')){
+      var lb=document.createElement('button'); lb.type='button'; lb.id='phlangrow'; lb.className='b s sm';
+      lb.textContent='اللغة'; lb.style.marginInlineStart='auto';
+      lb.onclick=function(e){e.stopPropagation(); openLangPicker()};
+      var cx=hd.querySelector('#aqlmorex'); hd.insertBefore(lb, cx||null);
     }
   }
 
@@ -7733,6 +7755,29 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   try{new MutationObserver(function(){mark()}).observe(document.getElementById('app'),{childList:true})}catch(e){}
   setInterval(tick,800); window.addEventListener('load',tick); document.addEventListener('click',function(){setTimeout(tick,80)},true);
 })();</script>
+<style id="am-chev-fix">
+#aqlmore .am-t{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+#aqlmore .am-t .am-ch{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:#c4c4c9;transition:transform .16s}
+#aqlmore .am-t .am-ch svg{width:20px;height:20px;display:block}
+#aqlmore .am-sec.am-open>.am-t .am-ch{transform:rotate(180deg)}
+html[data-theme="dark"] #aqlmore .am-t .am-ch{color:#7C93A6!important}
+</style>
+<script id="am-chev-js">(function(){
+  function put(){
+    var m=document.getElementById('aqlmore'); if(!m) return;
+    var ts=m.querySelectorAll('.am-t');
+    for(var i=0;i<ts.length;i++){
+      var t=ts[i];
+      if(t.querySelector('.am-ch')) continue;
+      var c=document.createElement('span'); c.className='am-ch';
+      c.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>';
+      t.appendChild(c);
+    }
+  }
+  setInterval(put,500);
+  window.addEventListener('load',put);
+  try{put()}catch(e){}
+})();</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
@@ -7847,7 +7892,7 @@ function repaint(){
   var lg=document.querySelectorAll('.login .logo img,.login .logo .lr img');
   for(var li=0;li<lg.length;li++){if(lg[li].getAttribute('src')!==loginSrc)lg[li].setAttribute('src',loginSrc)}
   var hi=document.querySelectorAll('header .logo img, .logo.hl img');
-  for(var q=0;q<hi.length;q++){hi[q].style.setProperty('height','30px','important');hi[q].style.setProperty('width','auto','important');hi[q].style.setProperty('border-radius','0','important')}
+  for(var q=0;q<hi.length;q++){hi[q].style.setProperty('height','30px','important');hi[q].style.setProperty('width','64px','important');hi[q].style.setProperty('border-radius','0','important')}
  }catch(e){}
 }
 window.aqRepaintLogos=repaint;
