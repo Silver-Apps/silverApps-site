@@ -8021,10 +8021,11 @@ html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
           n.style.setProperty('white-space','normal','important');
           n.style.setProperty('word-break','keep-all','important');
           n.style.setProperty('overflow-wrap','normal','important');
-          /* a single group too wide for the card: last resort, break anywhere rather than cut */
-          if(tw(n)>n.clientWidth+0.5){
-            n.style.setProperty('word-break','break-word','important');
-            n.style.setProperty('overflow-wrap','anywhere','important');
+          /* one group still too wide for the card: shrink further, never cut a group */
+          var fs=parseFloat(getComputedStyle(n).fontSize)||12, g2=0;
+          while(tw(n)>n.clientWidth+0.5 && fs>9 && g2<16){
+            fs=fs*0.92; g2++;
+            n.style.setProperty('font-size',fs.toFixed(1)+'px','important');
           }
         }
       }
@@ -8149,12 +8150,22 @@ html[data-theme="dark"] #app table.aq-stk td::before{color:#A7BECD!important}
     }
     if(over)t.classList.add('aq-stk');
   }
+  function totals(t){
+    try{
+      for(var r=1;r<t.rows.length;r++){
+        var c0=t.rows[r].cells&&t.rows[r].cells[0]; if(!c0)continue;
+        var tx=(c0.textContent||'').replace(/\s+/g,' ').trim();
+        if(tx.indexOf('\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a')===0)t.rows[r].classList.add('aq-tot');
+      }
+    }catch(e){}
+  }
   function run(){
     try{
       var ts=document.querySelectorAll('#app .card table, .mdl table, #ovl table');
       for(var i=0;i<ts.length;i++){
         if(!ts[i].rows||ts[i].rows.length<2)continue;
         words(ts[i]);
+        totals(ts[i]);
         fit(ts[i]);
       }
     }catch(e){}
@@ -8170,6 +8181,38 @@ html[data-theme="dark"] #app table.aq-stk td::before{color:#A7BECD!important}
     } },300);
   try{run()}catch(e){}
 })();</script>
+<style id="aql-v122-tot">
+/* a totals row is a summary, not a record */
+#app table tr.aq-tot td,.mdl table tr.aq-tot td,#ovl table tr.aq-tot td{
+  font-weight:700!important;background:#F1F3F6!important;border-top:1px solid rgba(0,0,0,.10)!important}
+html[data-theme="dark"] #app table tr.aq-tot td{background:#123449!important;border-top-color:#173D55!important}
+/* the totals row keeps its own surface so it cannot be read as one more record */
+#app table tr.aq-tot,.mdl table tr.aq-tot,#ovl table tr.aq-tot{
+  background:#F1F3F6!important;border-color:rgba(0,0,0,.14)!important}
+html[data-theme="dark"] #app table tr.aq-tot{background:#123449!important}
+/* stacked: the word itself is the heading, the figures sit beside each other under it */
+#app table.aq-stk tr.aq-tot td,.mdl table.aq-stk tr.aq-tot td,#ovl table.aq-stk tr.aq-tot td{
+  background:transparent!important;border:0!important;display:inline-flex!important;flex-direction:row!important;
+  align-items:baseline!important;gap:6px!important;padding:3px 0!important;margin-inline-end:14px!important;
+  width:auto!important;max-width:none!important}
+#app table.aq-stk tr.aq-tot td::before,.mdl table.aq-stk tr.aq-tot td::before,#ovl table.aq-stk tr.aq-tot td::before{
+  font-size:11.5px!important;color:#5c5c63!important;margin:0!important;display:inline!important}
+#app table.aq-stk tr.aq-tot td:first-child,.mdl table.aq-stk tr.aq-tot td:first-child,#ovl table.aq-stk tr.aq-tot td:first-child{
+  display:block!important;width:100%!important;font-size:14px!important;padding:0 0 6px!important;margin:0!important}
+#app table.aq-stk tr.aq-tot td:first-child::before,.mdl table.aq-stk tr.aq-tot td:first-child::before,
+#ovl table.aq-stk tr.aq-tot td:first-child::before{content:none!important}
+/* the phone layout stacks its own way: same summary block there */
+@media (max-width:767px){
+  #app table tr.aq-tot td{
+    background:transparent!important;border:0!important;display:inline-flex!important;flex-direction:row!important;
+    align-items:baseline!important;gap:6px!important;padding:3px 0!important;margin-inline-end:14px!important;
+    width:auto!important;max-width:none!important}
+  #app table tr.aq-tot td::before{font-size:11.5px!important;color:#5c5c63!important;margin:0!important;display:inline!important}
+  #app table tr.aq-tot td:first-child{display:block!important;width:100%!important;font-size:14px!important;
+    padding:0 0 6px!important;margin:0!important}
+  #app table tr.aq-tot td:first-child::before{content:none!important}
+}
+</style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
