@@ -4210,9 +4210,21 @@ function headerTap(){try{if(!ME)return;var t=can("set")?"set":(can("profile")?"p
 /* v158: whatever the stylesheet says, a control you can press is never under 40px on a phone.
    Some rules in the app set min-height with !important and win by specificity, so this
    sets it inline with !important after each render. */
+function typeFloor(){
+  try{
+    var MIN=12.5;
+    document.querySelectorAll('#app *').forEach(function(e){
+      if(e.closest('svg'))return;
+      var has=false;
+      for(var i=0;i<e.childNodes.length;i++){var n=e.childNodes[i];if(n.nodeType===3&&n.textContent.trim()){has=true;break}}
+      if(!has)return;
+      var fs=parseFloat(getComputedStyle(e).fontSize)||0;
+      if(fs&&fs<MIN)e.style.setProperty('font-size',MIN+'px','important');
+    });
+  }catch(e){}
+}
 function tapFix(){
   try{
-    if(window.innerWidth>900)return;
     document.querySelectorAll('#app button,#app .b,#app select').forEach(function(e){
       var r=e.getBoundingClientRect(); if(!r.height)return;
       if(r.height<40){e.style.setProperty('min-height','40px','important');e.style.setProperty('height','auto','important')}
@@ -4231,7 +4243,7 @@ profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="gri
 login(){return `<div class="login"><div class="card"><div class="logo">${window.aqShopLogo()?`<img src="${window.aqShopLogo()}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="username" value="${(function(){try{return LS.getItem("aql_last")||""}catch(e){return ""}})()}"><div class="pww"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><button type="button" class="pwe" id="lp_eye" onclick="pwEye('lp')" title="إظهار كلمة المرور">\u{1F441}</button></div><label class="kme"><input type="checkbox" id="lk" ${(function(){try{return LS.getItem("aql_keep")==="0"?"":"checked"}catch(e){return "checked"}})()}> <span>فضلني داخل على الجهاز ده</span></label><button class="b" style="width:100%" onclick="login()">دخول</button><button type="button" class="lnk" onclick="forgotPw()">نسيت كلمة المرور؟</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
 users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table class="u-tbl"><thead><tr><th>الاسم</th><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>${S.users.map(u=>`<tr><td data-l="الاسم">${u.name}</td><td data-l="المستخدم">${u.user}</td><td data-l="البريد">${u.email||"<span class=\"note\">—</span>"}</td><td data-l="الصلاحية"><span class="rl">${ROLES[u.role]}</span></td><td data-l="الحالة"><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td class="u-act"><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</tbody></table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
 <div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div>
-<div class="row"><input id="ne" type="email" placeholder="البريد الإلكتروني (للدخول واستعادة كلمة المرور)" autocomplete="off"></div><div class="row"><div class="pww"><input id="np" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button type="button" class="pwe" id="np_eye" onclick="pwEye('np')" title="إظهار كلمة المرور">\u{1F441}</button></div><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
+<div class="row"><input id="ne" type="email" placeholder="${L('البريد الإلكتروني','Email address')}" autocomplete="off"></div><div class="row"><div class="pww"><input id="np" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button type="button" class="pwe" id="np_eye" onclick="pwEye('np')" title="إظهار كلمة المرور">\u{1F441}</button></div><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
 dash(){const val=S.items.reduce((a,i)=>a+stockVal(i),0),units=S.items.reduce((a,i)=>a+stock(i),0);
  const mon=S.sales.filter(s=>s.t>Date.now()-30*DAY),rev=mon.reduce((a,s)=>a+s.price*s.qty,0),prof=mon.reduce((a,s)=>a+(s.price-by(s.sku).cost)*s.qty,0);
@@ -4272,6 +4284,7 @@ const poLineG=l=>(l.uc&&l.uc.length)?l.uc.reduce((a,x)=>a+(+x||0),0):(+l.q||0)*(
 const poLineNet=l=>{const g=poLineG(l);const dv=Math.max(0,+l.dv||0);const d=l.dm=='p'?g*Math.min(100,dv)/100:Math.min(g,dv);return Math.max(0,g-d)};
 const poTot=p=>{const g=p.lines.reduce((a,l)=>a+poLineG(l),0);const net=p.lines.reduce((a,l)=>a+poLineNet(l),0);const pct=g*Math.min(100,Math.max(0,+p.discPct||0))/100;const d=Math.max(0,+p.disc||0),cd=Math.max(0,+p.cashDisc||0);return {q:p.lines.reduce((a,l)=>a+l.q,0),r:p.lines.reduce((a,l)=>a+l.r,0),g:g,ld:g-net,pct:pct,d:d,cd:cd,v:Math.max(0,net-pct-d-cd)}
  try{tapFix()}catch(e){}
+ try{typeFloor()}catch(e){}
 };
 function poLab(p){const t=poTot(p);if(p.status=="canceled")return["ملغي","r"];if(p.status=="received")return["تم الاستلام","g"];return[t.r?"مفتوح - استلام جزئي":"مفتوح - لم يُستلم",""]}
 const ordPaid=o=>o.pays.reduce((a,p)=>a+p.amt,0),ordTotal=o=>o.lines.reduce((a,l)=>a+l.q*l.price,0)-(o.disc||0);
@@ -4996,7 +5009,8 @@ function setShopLogo(){
   }
   if(src){ if(hm.firstChild!==AQ_LOGO_IMG){ hm.textContent=""; hm.appendChild(AQ_LOGO_IMG) } }
   else if(hm.firstChild){ hm.textContent="" }
-  var hl=document.getElementById("hlogo"); if(hl)hl.classList.toggle("hl",!!src);
+  /* the name is suppressed only when a logo was actually uploaded, not when the built-in mark is drawn */
+  var hl=document.getElementById("hlogo"); if(hl)hl.classList.toggle("hl",!!(S.cfg&&S.cfg.logo));
 }
 function refreshBrand(){
   try{applyTheme()}catch(e){}
@@ -7439,10 +7453,11 @@ html[data-theme="dark"] #app .bk *{color:#E6EEF5!important}
 function fbUserBtns(){try{
   if(typeof tab!=='undefined'&&tab!=='users')return;
   var t=document.querySelector('#app table'); if(!t)return;
-  var M={'تعديل':'✎','الصلاحيات':'⚙','كلمة مرور':'🔒','مظهر':'◐','إيقاف':'⏸','تفعيل':'▶','حذف':'✕'};
+  var M={'تعديل':'✎','الصلاحيات':'⚙','كلمة مرور':'🔒','مظهر':'◐','إيقاف':'⏸','تفعيل':'▶','حذف':'✕',
+   'edit':'✎','permissions':'⚙','password':'🔒','appearance':'◐','disable':'⏸','enable':'▶','delete':'✕'};
   t.querySelectorAll('td:last-child button').forEach(function(b){
     var s=(b.textContent||'').trim(); if(!s||b.dataset.ic)return;
-    var ic=M[s]||'•';
+    var ic=M[s]||M[String(s).toLowerCase()]||''; if(!ic){b.dataset.ic=s;b.title=s;return}
     b.dataset.ic=s; b.title=s; b.setAttribute('aria-label',s);
     b.textContent=ic; b.style.fontSize='14px'; b.style.lineHeight='1';
   });
@@ -8724,6 +8739,23 @@ header .fbh-in,header .lr{min-height:34px!important}
  #app td .b.s.sm,#app th .b.s.sm{margin-block:2px}
  #app .sw,#app .tog,#app [role=switch]{min-width:44px!important;min-height:28px!important}
 }
+</style>
+<style id="aql-v159-scale">
+/* one type scale for both languages: body 15, values 13.5, secondary 12.5, nothing lower */
+#app{font-size:15px}
+#app td,#app th,#app .val,#app .amt,#app input,#app select,#app textarea{font-size:13.5px!important}
+#app [data-l]::before,#app .note,#app .rl,#app .tag,#app .sub,#app .meta,#app small,#app .hint{font-size:12.5px!important}
+/* the user-card buttons: same selector as the app's own rule, later in the document, so it wins without !important games */
+#app .card table td .b.s.sm{height:40px!important;min-height:40px!important;min-width:40px!important;
+ padding:0 10px!important;font-size:12.5px!important;line-height:1!important}
+/* a switch is a 24px visual inside a 44px label, so the thing you press is never 22px */
+#app input[type=checkbox]{width:24px!important;height:24px!important;min-width:24px!important}
+#app label:has(> input[type=checkbox]){min-height:44px!important;display:inline-flex!important;align-items:center!important;gap:8px!important}
+</style>
+<style id="aql-v161-hlname">
+/* logo uploaded: the mark shows alone. No logo: the name shows. Never both. */
+#fbh #hlogo.hl #hname{display:none!important}
+#fbh #hlogo.hl .lr:before{display:none!important}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
