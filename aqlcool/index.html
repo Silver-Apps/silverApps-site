@@ -7800,6 +7800,49 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   #app .row>#nn,#app .row>#nu,#app .row>#np,#app .row>#nr{flex:1 1 220px!important;max-width:none!important;width:auto!important}
 }
 </style>
+<style id="aql-v109-labels">
+@media (max-width:767px){
+  #app .card table td[data-l]::before{content:attr(data-l)!important;display:block!important;
+    font-size:11px!important;line-height:1.25!important;color:#8a8a8f!important;margin:0 0 2px!important;
+    font-weight:500!important;white-space:normal!important;min-width:0!important}
+  html[data-theme="dark"] #app .card table td[data-l]::before{color:#A7BECD!important}
+}
+</style>
+<script id="aql-v109-labels-js">(function(){
+  function stacked(t){
+    try{
+      var rows=t.rows; if(!rows||rows.length<2)return false;
+      var td=rows[1].cells&&rows[1].cells[0]; if(!td)return false;
+      var d=getComputedStyle(td).display;
+      return d==='block'||d==='flex'||d==='grid';
+    }catch(e){return false}
+  }
+  function labels(){
+    try{
+      if(window.innerWidth>=768)return;
+      var ts=document.querySelectorAll('#app .card table, .mdl table, #ovl table');
+      for(var i=0;i<ts.length;i++){
+        var t=ts[i];
+        if(t.getAttribute('data-aqlbl')==='1')continue;
+        if(!stacked(t))continue;
+        var hd=t.rows&&t.rows[0]?t.rows[0].cells:null; if(!hd)continue;
+        var names=[];
+        for(var c=0;c<hd.length;c++)names.push((hd[c].textContent||'').replace(/\s+/g,' ').trim());
+        for(var r=1;r<t.rows.length;r++){
+          var cs=t.rows[r].cells;
+          for(var k=0;k<cs.length;k++){
+            if(cs[k].tagName!=='TD')continue;
+            if(!cs[k].getAttribute('data-l')&&names[k])cs[k].setAttribute('data-l',names[k]);
+          }
+        }
+        t.setAttribute('data-aqlbl','1');
+      }
+    }catch(e){}
+  }
+  window.aqTableLabels=labels;
+  setInterval(labels,900);
+  try{labels()}catch(e){}
+})();</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
