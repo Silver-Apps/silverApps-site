@@ -5803,7 +5803,7 @@ else go(H)}
     }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pump); else pump();
-  setInterval(pump,700);
+  setInterval(function(){ if(window.__aqGen!==undefined&&pump.__g===window.__aqGen)return; pump.__g=window.__aqGen; try{pump()}catch(e){} }, 700);
   window.addEventListener('orientationchange',function(){setTimeout(pump,300)});
   window.__aqlScan=openScan;
   window.__aqlScanCb=function(cb){ if(typeof cb!=='function')return;
@@ -6125,7 +6125,7 @@ else go(H)}
   }
   window.__aqlBackup=openBackup;
 
-  setInterval(function(){ try{ buttons() }catch(e){} }, 800);
+  setInterval(function(){ if(window.__aqGen!==undefined&&buttons.__g===window.__aqGen)return; buttons.__g=window.__aqGen; try{buttons()}catch(e){} }, 800);
   window.__aqlRecv=openRecv; window.__aqlIssue=openIssue;
 })();
 </script>
@@ -6215,7 +6215,7 @@ else go(H)}
     var t=e.target;
     if(t&&t.closest&&t.closest('#aqlbar button[data-tab="more"]')) setTimeout(regroup,0);
   },true);
-  setInterval(function(){ try{ regroup() }catch(e){} },900);
+  setInterval(function(){ if(window.__aqGen!==undefined&&regroup.__g===window.__aqGen)return; regroup.__g=window.__aqGen; try{regroup()}catch(e){} }, 900);
   window.addEventListener('load',function(){ try{ regroup() }catch(e){} });
   try{ regroup() }catch(e){}
 })();
@@ -6249,7 +6249,7 @@ else go(H)}
       tb.setAttribute('data-labels','1');
     }
   }
-  setInterval(function(){ try{ tag() }catch(e){} },450);
+  setInterval(function(){ if(window.__aqGen!==undefined&&tag.__g===window.__aqGen)return; tag.__g=window.__aqGen; try{tag()}catch(e){} }, 450);
   document.addEventListener('click',function(){ setTimeout(function(){ try{ tag() }catch(e){} },50) },true);
   window.addEventListener('load',function(){ try{ tag() }catch(e){} });
 })();
@@ -6276,7 +6276,7 @@ else go(H)}
       if(t!=='inv'){ if(ib.parentNode) ib.parentNode.removeChild(ib); }
     }
   }
-  setInterval(function(){ try{ fix() }catch(e){} },500);
+  setInterval(function(){ if(window.__aqGen!==undefined&&fix.__g===window.__aqGen)return; fix.__g=window.__aqGen; try{fix()}catch(e){} }, 500);
   document.addEventListener('click',function(){ setTimeout(function(){ try{ fix() }catch(e){} },60) },true);
   window.addEventListener('load',function(){ try{ fix() }catch(e){} });
 })();
@@ -6307,7 +6307,7 @@ else go(H)}
   if(typeof orig==='function'){
     window.nav=function(){ var r=orig.apply(this,arguments); try{ build() }catch(e){} return r; };
   }
-  setInterval(function(){ try{ build() }catch(e){} },800);
+  setInterval(function(){ if(window.__aqGen!==undefined&&build.__g===window.__aqGen)return; build.__g=window.__aqGen; try{build()}catch(e){} }, 800);
   window.addEventListener('load',function(){ try{ build() }catch(e){} });
 })();
 </script>
@@ -6331,7 +6331,7 @@ else go(H)}
       o.setAttribute('data-short','1');
     }
   }
-  setInterval(function(){ try{ shorten() }catch(e){} },600);
+  setInterval(function(){ if(window.__aqGen!==undefined&&shorten.__g===window.__aqGen)return; shorten.__g=window.__aqGen; try{shorten()}catch(e){} }, 600);
   document.addEventListener('click',function(){ setTimeout(function(){ try{ shorten() }catch(e){} },80) },true);
 })();
 </script>
@@ -6389,7 +6389,7 @@ else go(H)}
     }
   }
   function all(){ try{ filterBar(); filterMore(); filterMenu() }catch(e){} }
-  setInterval(all,600);
+  setInterval(function(){ if(window.__aqGen!==undefined&&all.__g===window.__aqGen)return; all.__g=window.__aqGen; try{all()}catch(e){} }, 600);
   document.addEventListener('click',function(){ setTimeout(all,80) },true);
   window.addEventListener('load',all);
 })();
@@ -6907,7 +6907,7 @@ function tick(){
   if(CH.open)chatPaint(false);
   if(!me()){if(CH.open)aqCloseChat();closePanel('aqnotp')}
 }
-setInterval(tick,1200);
+setInterval(function(){ if(window.__aqGen!==undefined&&tick.__g===window.__aqGen)return; tick.__g=window.__aqGen; try{tick()}catch(e){} }, 1200);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();
 })();
 </script>
@@ -7325,7 +7325,7 @@ function fbA11y(){
     });
   }catch(e){}
 }
-try{window.addEventListener('resize',fbA11y);setInterval(fbA11y,1200);fbA11y()}catch(e){}
+try{window.addEventListener('resize',fbA11y);setInterval(function(){ if(window.__aqGen!==undefined&&fbA11y.__g===window.__aqGen)return; fbA11y.__g=window.__aqGen; try{fbA11y()}catch(e){} }, 1200);fbA11y()}catch(e){}
 </script>
 <style id="aql-v107-theme">
 /* ================= light (default) + dark, Facebook palettes ================= */
@@ -7478,7 +7478,7 @@ function fbDarkSweep(){try{
       fixc(e);var kk=e.querySelectorAll('*');for(var j=0;j<kk.length;j++)fixc(kk[j]);}
   }
 }catch(e){}}
-setInterval(fbDarkSweep,1400);
+setInterval(function(){ if(window.__aqGen!==undefined&&fbDarkSweep.__g===window.__aqGen)return; fbDarkSweep.__g=window.__aqGen; try{fbDarkSweep()}catch(e){} }, 1400);
 setTimeout(fbDarkSweep,1200);
 </script>
 <style id="aql-v108-more">
@@ -7541,7 +7541,7 @@ html[data-theme="dark"] #aqlmore .am-all button:active{background:#123449!import
     reset(m);
     if(!was){ sc.classList.remove('am-closed'); sc.classList.add('am-open'); m.classList.add('am-hasopen'); }
   },true);
-  setInterval(build,600);
+  setInterval(function(){ if(window.__aqGen!==undefined&&build.__g===window.__aqGen)return; build.__g=window.__aqGen; try{build()}catch(e){} }, 600);
   window.addEventListener('load',build);
 })();
 </script>
@@ -7848,7 +7848,7 @@ header .logo img,header .logo .lr img{width:64px!important;height:30px!important
     }catch(e){}
   }
   window.aqRowFix=aqRowFix;
-  try{setInterval(aqRowFix,800);aqRowFix()}catch(e){}
+  try{setInterval(function(){ if(window.__aqGen!==undefined&&aqRowFix.__g===window.__aqGen)return; aqRowFix.__g=window.__aqGen; try{aqRowFix()}catch(e){} }, 800);aqRowFix()}catch(e){}
   function bottomBar(){
     var bar=document.getElementById('aqlbar'); if(!bar)return;
     var mb=bar.querySelector('button[data-tab="more"]');
@@ -7887,7 +7887,7 @@ header .logo img,header .logo .lr img{width:64px!important;height:30px!important
     if(nb){nb.textContent=n>9?'9+':String(n); nb.classList.toggle('on',n>0)}
   }
   function tick(){ try{topBar();bottomBar();sheetDedupe()}catch(e){} }
-  setInterval(tick,700);
+  setInterval(function(){ if(window.__aqGen!==undefined&&tick.__g===window.__aqGen)return; tick.__g=window.__aqGen; try{tick()}catch(e){} }, 700);
   window.addEventListener('load',tick);
   document.addEventListener('click',function(){setTimeout(tick,60)},true);
 })();
@@ -8044,7 +8044,7 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   },true);
   function tick(){try{rail();menuBtn();mark();deskMenu()}catch(e){}}
   try{new MutationObserver(function(){mark()}).observe(document.getElementById('app'),{childList:true})}catch(e){}
-  setInterval(tick,800); window.addEventListener('load',tick); document.addEventListener('click',function(){setTimeout(tick,80)},true);
+  setInterval(function(){ if(window.__aqGen!==undefined&&tick.__g===window.__aqGen)return; tick.__g=window.__aqGen; try{tick()}catch(e){} }, 800); window.addEventListener('load',tick); document.addEventListener('click',function(){setTimeout(tick,80)},true);
 })();</script>
 <style id="aql-v108-users">
 #app .card>table{max-width:100%!important;width:100%!important;table-layout:auto!important}
@@ -8096,7 +8096,7 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
     }catch(e){}
   }
   window.aqTableLabels=labels;
-  setInterval(labels,900);
+  setInterval(function(){ if(window.__aqGen!==undefined&&labels.__g===window.__aqGen)return; labels.__g=window.__aqGen; try{labels()}catch(e){} }, 900);
   try{labels()}catch(e){}
 })();</script>
 <style id="aql-v110-av">
@@ -8225,7 +8225,7 @@ html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
     }catch(e){}
   }
   window.aqFitKpi=fit;
-  setInterval(fit,900);
+  setInterval(function(){ if(window.__aqGen!==undefined&&fit.__g===window.__aqGen)return; fit.__g=window.__aqGen; try{fit()}catch(e){} }, 900);
   try{fit()}catch(e){}
 })();</script>
 <style id="aql-v119-text">
@@ -8368,7 +8368,7 @@ html[data-theme="dark"] #app table.aq-stk td::before{color:#A7BECD!important}
   var pending=0;
   function soon(){if(pending)return;pending=requestAnimationFrame(function(){pending=0;try{run()}catch(e){}}) }
   window.aqTableFit=run;
-  setInterval(run,1000);
+  setInterval(function(){ if(window.__aqGen!==undefined&&run.__g===window.__aqGen)return; run.__g=window.__aqGen; try{run()}catch(e){} }, 1000);
   window.addEventListener('resize',soon);
   var t0=setInterval(function(){ if(typeof window.render==='function'&&!window.render.__aqwrap){
       var R=window.render; var W=function(){var v=R.apply(this,arguments); soon(); return v}; W.__aqwrap=1; window.render=W;
@@ -8757,6 +8757,42 @@ header .fbh-in,header .lr{min-height:34px!important}
 #fbh #hlogo.hl #hname{display:none!important}
 #fbh #hlogo.hl .lr:before{display:none!important}
 </style>
+<script id="aql-v163-floor-hook">
+/* the floor runs after every change to the page, not only when render() happens to be the caller */
+(function(){
+  var t=null;
+  function bump(){ clearTimeout(t); t=setTimeout(function(){ try{ if(typeof typeFloor==='function')typeFloor() }catch(e){} },100) }
+  try{ new MutationObserver(bump).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+  try{ new MutationObserver(bump).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','lang','dir']}) }catch(e){}
+  document.addEventListener('DOMContentLoaded',bump);
+  window.addEventListener('load',bump);
+  setTimeout(bump,500);
+})();
+</script>
+<style id="aql-v164-headergap">
+/* a real gap on both sides of the search pill, at every width, both directions */
+#fbh .fbh-r{column-gap:14px!important}
+#fbh .fbh-r>*+*{margin-inline-start:14px!important}
+#fbh .logo{flex:0 0 auto!important}
+/* the pill gives way before the brand does, but never to a sliver */
+#fbh .fbh-r>div:has(#fbhq){flex:0 1 auto!important;min-width:150px!important;max-width:min(34vw,380px)!important}
+#fbh .fbh-in{gap:16px!important}
+</style>
+<script id="aql-v165-gengate">
+/* every repaint pass now runs only when something actually changed, instead of on a timer */
+(function(){
+  window.__aqGen=1;
+  function bump(){ window.__aqGen++ }
+  ['click','input','change','keydown','submit'].forEach(function(t){document.addEventListener(t,bump,true)});
+  window.addEventListener('resize',bump);
+  window.addEventListener('orientationchange',bump);
+  document.addEventListener('visibilitychange',bump);
+  ['render','nav','go'].forEach(function(fn){
+    try{ var f=window[fn]; if(typeof f==='function'&&!f.__aqg){ var w=function(){ var r=f.apply(this,arguments); bump(); return r }; w.__aqg=1; window[fn]=w } }catch(e){}
+  });
+  setInterval(function(){ try{ if(window.SYNC&&SYNC.rev&&SYNC.rev!==window.__aqRev){ window.__aqRev=SYNC.rev; bump() } }catch(e){} },1500);
+})();
+</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
