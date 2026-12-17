@@ -4216,7 +4216,7 @@ profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="gri
 <label>ملاحظات<textarea rows="3" style="width:100%" onchange="setMe('note',this.value)">${m.note||""}</textarea></label><p class="note">أي تعديل بيتحفظ تلقائي. الصلاحية: ${ROLES[m.role]}</p></div>
 <div class="card"><h3>تغيير كلمة المرور</h3><input id="pw0" type="password" placeholder="كلمة المرور الحالية" style="width:100%;margin:5px 0"><input id="pw1" type="password" placeholder="كلمة المرور الجديدة" style="width:100%;margin:5px 0"><input id="pw2" type="password" placeholder="تأكيد كلمة المرور" style="width:100%;margin:5px 0"><button class="b" onclick="chPw()">حفظ كلمة المرور</button></div></div>`},
 login(){return `<div class="login"><div class="card"><div class="logo">${window.aqShopLogo()?`<img src="${window.aqShopLogo()}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="username" value="${(function(){try{return LS.getItem("aql_last")||""}catch(e){return ""}})()}"><div class="pww"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><button type="button" class="pwe" id="lp_eye" onclick="pwEye('lp')" title="إظهار كلمة المرور">\u{1F441}</button></div><label class="kme"><input type="checkbox" id="lk" ${(function(){try{return LS.getItem("aql_keep")==="0"?"":"checked"}catch(e){return "checked"}})()}> <span>فضلني داخل على الجهاز ده</span></label><button class="b" style="width:100%" onclick="login()">دخول</button><button type="button" class="lnk" onclick="forgotPw()">نسيت كلمة المرور؟</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
-users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td>${u.email||"<span class=\"note\">—</span>"}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
+users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table class="u-tbl"><thead><tr><th>الاسم</th><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>${S.users.map(u=>`<tr><td data-l="الاسم">${u.name}</td><td data-l="المستخدم">${u.user}</td><td data-l="البريد">${u.email||"<span class=\"note\">—</span>"}</td><td data-l="الصلاحية"><span class="rl">${ROLES[u.role]}</span></td><td data-l="الحالة"><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td class="u-act"><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</tbody></table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
 <div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div>
 <div class="row"><input id="ne" type="email" placeholder="البريد الإلكتروني (للدخول واستعادة كلمة المرور)" autocomplete="off"></div><div class="row"><div class="pww"><input id="np" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button type="button" class="pwe" id="np_eye" onclick="pwEye('np')" title="إظهار كلمة المرور">\u{1F441}</button></div><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
@@ -4960,12 +4960,35 @@ function r2h([r,g,b]){return"#"+[r,g,b].map(v=>Math.round(v).toString(16).padSta
 function r2hsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0;const l=(mx+mn)/2;if(mx!=mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx==r?(g-b)/d+(g<b?6:0):mx==g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
 function hsl2r(h,s,l){const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];return[(r+m)*255,(g+m)*255,(b+m)*255]}
 function dominant(ctx,w,h){const d=ctx.getImageData(0,0,w,h).data,B={};for(let i=0;i<d.length;i+=4){if(d[i+3]<140)continue;const [hh,ss,ll]=r2hsl([d[i],d[i+1],d[i+2]]);if(ll>.9||ll<.1||ss<.28)continue;const k=(d[i]>>4)+","+(d[i+1]>>4)+","+(d[i+2]>>4);const e=B[k]||(B[k]={n:0,r:0,g:0,b:0,w:0});e.n++;e.r+=d[i];e.g+=d[i+1];e.b+=d[i+2];e.w+=ss}let best=null,bw=0;for(const k in B){const e=B[k],w=e.n*(.4+e.w/e.n);if(w>bw){bw=w;best=e}}return best?r2h([best.r/best.n,best.g/best.n,best.b/best.n]):null}
+/* v153: one logo node for the life of the page. It used to be rebuilt from
+   innerHTML on every theme/data refresh, so the image was dropped and re-decoded,
+   the header lost a pixel or two while it decoded, and everything below it moved. */
+var AQ_LOGO_IMG=null;
+function setShopLogo(){
+  var hm=document.getElementById('hmark'); if(!hm)return;
+  var src="";
+  try{ src=(S.cfg&&window.aqShopLogo())?String(window.aqShopLogo()||""):"" }catch(e){ src="" }
+  if(!AQ_LOGO_IMG){
+    AQ_LOGO_IMG=document.createElement("img");
+    AQ_LOGO_IMG.setAttribute("width","26"); AQ_LOGO_IMG.setAttribute("height","26");
+    AQ_LOGO_IMG.alt=""; AQ_LOGO_IMG.decoding="sync"; AQ_LOGO_IMG.loading="eager";
+    AQ_LOGO_IMG.style.cssText="width:26px;height:26px;object-fit:contain;border-radius:6px;display:block;flex:0 0 26px";
+  }
+  if(AQ_LOGO_IMG.getAttribute("data-src")!==src){
+    AQ_LOGO_IMG.setAttribute("data-src",src);
+    if(src){ if(AQ_LOGO_IMG.getAttribute("src")!==src)AQ_LOGO_IMG.setAttribute("src",src); try{var pre=new Image();pre.src=src}catch(e){} }
+    else AQ_LOGO_IMG.removeAttribute("src");
+  }
+  if(src){ if(hm.firstChild!==AQ_LOGO_IMG){ hm.textContent=""; hm.appendChild(AQ_LOGO_IMG) } }
+  else if(hm.firstChild){ hm.textContent="" }
+  var hl=document.getElementById("hlogo"); if(hl)hl.classList.toggle("hl",!!src);
+}
 function refreshBrand(){
   try{applyTheme()}catch(e){}
   try{
     var nm=(S.cfg&&S.cfg.shopName)||"Hi-Tech";
     var hn=document.getElementById("hname");if(hn)hn.textContent=nm;
-    var hm=document.getElementById("hmark");if(hm)hm.innerHTML=(S.cfg&&window.aqShopLogo())?'<img src="'+window.aqShopLogo()+'">':"";
+    var hm=document.getElementById("hmark");if(hm)setShopLogo();
     var hl=document.getElementById("hlogo");if(hl)hl.classList.toggle("hl",!!(S.cfg&&window.aqShopLogo()));
   }catch(e){}
 }
@@ -4973,7 +4996,7 @@ function applyTheme(){const r=document.documentElement.style,a=S.cfg.accent;try{
  if(a){const [h,s,l]=r2hsl(h2r(a)),L=l,Sx=s;const o=r2h(hsl2r(h,Sx,L)),o3=r2h(hsl2r(h,Sx,L*.78)),o2=r2h(hsl2r(h,Math.min(.6,Sx),.955)),bg=r2h(hsl2r(h,.1,.965)),rg=h2r(o);
   r.setProperty("--o",o);r.setProperty("--o3",o3);r.setProperty("--o2",o2);r.setProperty("--bg",bg);r.setProperty("--ring","rgba("+rg.map(Math.round).join(",")+",.16)")}
  else["--o","--o3","--o2","--bg","--ring"].forEach(k=>r.removeProperty(k));
- const nm=S.cfg.shopName||"Hi-Tech";$("#hname").textContent=nm;$("#hmark").innerHTML=window.aqShopLogo()?`<img src="${window.aqShopLogo()}">`:"";$("#hlogo").classList.toggle("hl",!!window.aqShopLogo());
+ const nm=S.cfg.shopName||"Hi-Tech";$("#hname").textContent=nm;setShopLogo();$("#hlogo").classList.toggle("hl",!!window.aqShopLogo());
  let wm;if(S.cfg.logo)wm=S.cfg.logo;else{const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="300"><text x="350" y="170" text-anchor="middle" font-family="Segoe UI,Tahoma,Arial" font-weight="700" font-size="64" fill="#000" transform="rotate(-20 350 150)">${nm.replace(/[<&]/g,"")}</text></svg>`;wm="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}
  var we=$("#wm"),wu="url('"+wm+"')";
  if(we){we.style.backgroundImage=wu;we.style.webkitMaskImage=wu;we.style.maskImage=wu}}
@@ -5884,7 +5907,7 @@ else go(H)}
     scan.addEventListener('keydown',function(e){
       if(e.key==='Enter'||e.keyCode===13){ e.preventDefault(); e.stopPropagation(); var v=scan.value; scan.value=''; onScan(v); return }
     });
-    camBtn.addEventListener('click',function(){ try{ scanCam(onScan) }catch(e){ toast(T('تعذر فتح الكاميرا','Could not open the camera')) } });
+    camBtn.addEventListener('click',function(){ var p=null; try{ p=scanCam(onScan) }catch(e){ var m1=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m1); camSay(m1); return } if(p&&p.catch)p.catch(function(e){ var m2=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m2); camSay(m2) }) });
     save.addEventListener('click',async function(){
       if(save.__busy)return; save.__busy=true;
       var lbl=save.textContent; save.textContent=T('جاري الحفظ…','Saving…');
@@ -8515,28 +8538,76 @@ html[data-theme="dark"] .aq-toaststrip{background:#0A2233!important;color:#E6EEF
 <script id="aql-v135-scan">
 /* phone camera: EAN-13, EAN-8 and Code 128, handed to whatever field asked for it */
 async function scanCam(onCode){
-  if(!('BarcodeDetector' in window))return toast(L('المتصفح ده مش بيدعم مسح الباركود بالكاميرا','This browser cannot scan with the camera'));
-  var stream=null, box=null;
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
-  box=document.createElement('div');
-  box.id='aq-cam';
-  box.style.cssText='position:fixed;inset:0;z-index:130;background:#000;display:flex;align-items:center;justify-content:center';
-  var v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true;
-  v.style.cssText='width:100%;height:100%;object-fit:cover';
-  var close=document.createElement('button'); close.type='button'; close.textContent='×';
-  close.style.cssText='position:absolute;top:14px;inset-inline-end:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:44px;text-align:center';
-  var stop=false;
-  function done(){ stop=true; try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){} try{box.remove()}catch(e){} }
-  close.onclick=done;
-  box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
-  v.srcObject=stream; await v.play();
-  var det=new BarcodeDetector({formats:['ean_13','ean_8','code_128']});
-  while(!stop){
-    await new Promise(function(r){setTimeout(r,200)});
-    var codes=await det.detect(v).catch(function(){return []});
-    if(codes&&codes.length){var raw=codes[0].rawValue||'';done();if(raw)onCode(raw);return}
+  var canDetect=('BarcodeDetector' in window);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    var why=L('المتصفح مش سامح بالكاميرا هنا. لازم الصفحة تكون https، ومش جوه إطار (iframe).','This browser will not give the page a camera here. It needs https and must not be inside an iframe.');
+    toast(why); camSay(why); return Promise.resolve(false);
   }
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}).then(function(stream){
+    var box=document.createElement('div');
+    box.id='aq-cam';
+    box.style.cssText='position:fixed;inset:0;z-index:130;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center';
+    var v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true;
+    v.style.cssText='width:100%;height:100%;object-fit:cover;position:absolute;inset:0';
+    var top=document.createElement('div');
+    top.style.cssText='position:absolute;top:0;left:0;right:0;padding:10px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;z-index:2';
+    var msg=document.createElement('div');
+    msg.style.cssText='flex:1 1 auto;background:rgba(0,0,0,.62);color:#fff;font-size:12.5px;line-height:1.5;padding:8px 10px;border-radius:10px';
+    msg.textContent=canDetect?L('وجّه الكاميرا على الباركود','Point the camera at the barcode')
+      :L('الكاميرا شغالة، لكن المتصفح ده (Safari على الآيفون) مش بيقرأ الباركود لوحده. اكتب الرقم اللي على الملصق تحت.','The camera is on, but this browser (Safari on iPhone) cannot read the barcode itself. Type the number from the label below.');
+    var close=document.createElement('button'); close.type='button'; close.textContent='\u00d7';
+    close.style.cssText='flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:44px;text-align:center';
+    top.appendChild(msg); top.appendChild(close);
+    var bottom=document.createElement('div');
+    bottom.style.cssText='position:absolute;bottom:0;left:0;right:0;padding:12px;display:flex;gap:8px;background:rgba(0,0,0,.55);z-index:2';
+    var inp=document.createElement('input');
+    inp.type='text'; inp.inputMode='numeric'; inp.autocomplete='off';
+    inp.placeholder=L('اكتب رقم الباركود','Type the barcode number');
+    inp.style.cssText='flex:1 1 auto;min-width:0;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #555;background:#fff';
+    var go=document.createElement('button'); go.type='button'; go.textContent=L('تم','OK');
+    go.style.cssText='flex:0 0 auto;padding:10px 16px;border-radius:10px;border:0;background:#123449;color:#fff;font-size:14px';
+    bottom.appendChild(inp); bottom.appendChild(go);
+    var stop=false;
+    function done(){ stop=true; try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){} try{box.remove()}catch(e){} }
+    close.onclick=done;
+    go.onclick=function(){var raw=(inp.value||'').replace(/\s+/g,'');if(!raw)return;done();try{onCode(raw)}catch(e){}};
+    inp.onkeydown=function(e){if(e.key==='Enter')go.onclick()};
+    box.appendChild(v); box.appendChild(top); box.appendChild(bottom); document.body.appendChild(box);
+    v.srcObject=stream;
+    v.play().catch(function(){});
+    if(!canDetect)return true;
+    var det=null;
+    try{ det=new BarcodeDetector({formats:['ean_13','ean_8','code_128']}) }catch(e){ det=null }
+    if(!det){ msg.textContent=L('المتصفح مش بيدعم قراءة الباركود، اكتب الرقم تحت','This browser cannot decode barcodes, type the number below'); return true }
+    var ticks=0;
+    (function loop(){
+      if(stop)return;
+      setTimeout(function(){
+        if(stop)return;
+        det.detect(v).then(function(codes){
+          if(stop)return;
+          if(codes&&codes.length){var raw=codes[0].rawValue||'';done();if(raw)onCode(raw);return}
+          ticks++; if(ticks===40)msg.textContent=L('لسه مالقاش باركود، قرّب الكاميرا وثبّتها. أو اكتب الرقم تحت','No barcode yet, move closer and hold still. Or type the number below');
+          loop();
+        }).catch(function(){ ticks++; loop() });
+      },200);
+    })();
+    return true;
+  }).catch(function(err){
+    var n=(err&&err.name)||'';
+    var m;
+    if(n==='NotAllowedError'||n==='SecurityError')m=L('انت رفضت إذن الكاميرا. افتح إعدادات المتصفح واسمح بالكاميرا للموقع ده، أو اكتب الرقم من الملصق.','Camera permission was refused. Allow the camera for this site in the browser settings, or type the number from the label.');
+    else if(n==='NotFoundError'||n==='OverconstrainedError')m=L('مفيش كاميرا متاحة على الجهاز ده.','No camera is available on this device.');
+    else if(n==='NotReadableError')m=L('الكاميرا مشغولة في تطبيق تاني. اقفله وجرب تاني.','The camera is busy in another app. Close it and retry.');
+    else m=L('الكاميرا مافتحتش: '+(err&&err.message?err.message:n||'خطأ غير معروف'),'The camera did not open: '+(err&&err.message?err.message:n||'unknown error'));
+    toast(m); camSay(m); return false;
+  });
 }
+function camSay(m){try{var e=document.getElementById('aq-camsay');if(!e){e=document.createElement('div');e.id='aq-camsay';
+ e.style.cssText='margin:8px 0;padding:8px 10px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-size:12.5px;line-height:1.5';
+ var host=document.querySelector('#aq-sheet, .sheet, #ovl');if(host)host.insertBefore(e,host.firstChild);else document.body.appendChild(e)}
+ e.textContent=m}catch(e){}}
+
 </script>
 <style id="aql-v136-empty">
 /* an empty-state row is one message across the whole table, never a one-character column */
@@ -8603,6 +8674,27 @@ body{-webkit-text-size-adjust:100%!important}
 .kme input{width:18px!important;height:18px!important;min-width:18px;margin:0!important;flex:0 0 18px;accent-color:#123449}
 .lnk{display:block;width:100%;background:none;border:0;color:#0a66c2;font-size:13px;padding:10px 0 0;cursor:pointer;text-align:center}
 @media (max-width:900px){.pww .pwe{width:40px;height:40px;font-size:18px}}
+</style>
+<style id="aql-v151-usercards">
+@media (max-width:900px){
+ #app table.u-tbl{display:block!important;width:100%!important;border:0!important}
+ #app table.u-tbl thead{display:none!important}
+ #app table.u-tbl tbody{display:block!important;width:100%!important}
+ #app table.u-tbl tr{display:block!important;border:1px solid var(--ln)!important;border-radius:14px!important;
+   padding:12px 14px!important;margin:0 0 10px!important;background:#fff!important}
+ #app table.u-tbl td{display:block!important;width:auto!important;border:0!important;padding:0!important;margin:0 0 10px!important;text-align:start!important}
+ #app table.u-tbl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--mu);margin-bottom:3px}
+ #app table.u-tbl td.u-act{display:flex!important;flex-wrap:wrap;gap:6px;margin:2px 0 0!important}
+}
+</style>
+<style id="aql-v153-logobox">
+header #hmark{width:26px!important;min-width:26px!important;max-width:26px!important;
+ height:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 26px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+header #hmark img{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+ object-fit:contain!important;display:block!important}
+header #hmark:empty{visibility:hidden!important}
+header .fbh-in,header .lr{min-height:34px!important}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
