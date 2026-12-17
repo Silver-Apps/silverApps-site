@@ -4452,15 +4452,17 @@ function pkSwO(sku){const h=$("#sw-o");if(h)h.value=sku;const n=$("#sw-on");if(n
 function pkSwI(sku){const h=$("#sw-i");if(h)h.value=sku;const n=$("#sw-in");if(n&&by(sku))n.textContent=by(sku).name}
 function pofSet(k,fld,v){const l=poDraft[k];if(!l)return;l[fld]=Math.max(fld=='q'?1:0,+v||0);pofRecalc()}
 function pofDM(k){const l=poDraft[k];if(!l)return;l.dm=l.dm=='p'?'a':'p';const b=$("#pof-dm"+k);if(b){b.textContent=l.dm=='p'?'%':L('\u062c','EGP');b.classList.toggle('pct',l.dm=='p')}pofRecalc()}
-function pofRecalc(){const gross=poDraft.reduce((a,l)=>a+l.q*l.c,0);const net=poDraft.reduce((a,l)=>a+poLineNet(l),0);const ld=gross-net;
+function pofRecalc(){const list=poDraft.reduce((a,l)=>a+(+l.q||0)*(+l.c||0),0);const gross=poDraft.reduce((a,l)=>a+poLineG(l),0);const net=poDraft.reduce((a,l)=>a+poLineNet(l),0);const ld=Math.max(0,gross-net);
  poDraft.forEach((l,k)=>{const e=$("#pof-r"+k);if(e)e.textContent=f(poLineNet(l))});
- const set=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};set("pof-g",f(gross));set("pof-ld","\u2212 "+f(ld));set("pof-tot",f(net));
- const r=$("#pof-r-ld");if(r)r.style.display=ld>0?'':'none'}
+ const set=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};set("pof-g",f(gross));set("pof-ld","\u2212 "+f(ld));set("pof-tot",f(net));set("pof-list",f(list));
+ const r=$("#pof-r-ld");if(r)r.style.display=ld>0?'':'none';
+ const rl=$("#pof-r-list");if(rl)rl.style.display=Math.abs(list-gross)>0.5?'':'none'}
 function pfRead(){if($("#ps-n"))PF={n:$("#ps-n").value,p:$("#ps-p").value,a:$("#ps-a").value,t:$("#ps-t").value,pay:$("#ps-pay")?$("#ps-pay").value:PF.pay}}
 function poForm(){const sel=PF.n||"";
- const gross=poDraft.reduce((a,l)=>a+l.q*l.c,0);
+ const list=poDraft.reduce((a,l)=>a+(+l.q||0)*(+l.c||0),0);
+ const gross=poDraft.reduce((a,l)=>a+poLineG(l),0);
  const net=poDraft.reduce((a,l)=>a+poLineNet(l),0);
- const ld=gross-net;
+ const ld=Math.max(0,gross-net);
  const adm=ME&&ME.role=='admin';
  const esc=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
  const row=(l,k)=>{const it=by(l.sku)||{name:l.sku,sku:l.sku};
@@ -4490,7 +4492,7 @@ function poForm(){const sel=PF.n||"";
   <div class="pof-h">${L('الأصناف','Items')}<span class="pof-cnt">${poDraft.length}</span></div>
   <div class="pof-tbl">
    <table class="pof-lines">
-    <colgroup><col><col style="width:104px"><col style="width:136px"><col style="width:166px"><col style="width:142px"><col style="width:64px"></colgroup>
+    <colgroup><col><col style="width:104px"><col style="width:136px"><col style="width:196px"><col style="width:142px"><col style="width:64px"></colgroup>
     <thead><tr><th>${L('الصنف','Item')}</th><th class="n">${L('الكمية','Qty')}</th><th class="n">${L('التكلفة','Cost')}</th><th class="n">${L('الخصم','Discount')}</th><th class="n">${L('الإجمالي','Total')}</th><th></th></tr></thead>
     <tbody>${poDraft.map(row).join("")||`<tr><td colspan="6" class="pof-empty">${L('مفيش أصناف لسه — ابحث تحت واختار صنف','No items yet. Search below and pick one.')}</td></tr>`}</tbody>
    </table>
@@ -4502,6 +4504,7 @@ function poForm(){const sel=PF.n||"";
   ${adm?`<div class="pof-pay"><div class="pof-h">${L('الدفع','Payment')}</div><label class="pof-f"><span>${L('طريقة الدفع','Payment method')}</span><select id="ps-pay" onchange="pfRead()">${paysOptsPO(PF.pay)}</select></label></div>`:''}
   <div>
    <div class="pof-sum">
+    <div class="pof-sr" id="pof-r-list" style="${Math.abs(list-gross)>0.5?'':'display:none'}"><span>${L('الكمية × التكلفة','Quantity × cost')}</span><b id="pof-list">${f(list)}</b></div>
     <div class="pof-sr"><span>${L('المجموع','Subtotal')}</span><b id="pof-g">${f(gross)}</b></div>
     <div class="pof-sr" id="pof-r-ld" style="${ld>0?'':'display:none'}"><span>${L('خصم الأصناف','Item discounts')}</span><b id="pof-ld">− ${f(ld)}</b></div>
     <div class="pof-sr pof-grand"><span>${L('الإجمالي','Total')}</span><span><b id="pof-tot">${f(net)}</b> <em style="font-style:normal;color:var(--mu);font-size:12px">${L('ج','EGP')}</em></span></div>
@@ -4527,8 +4530,8 @@ async function poUnitCosts(k){
 function savePO(){if(!guard('act_po_new'))return;pfRead();if(!PF.n)return toast("اكتب اسم المورد");if(!poDraft.length)return toast("أضف صنف واحد على الأقل");let sup=S.suppliers.find(x=>x.name==PF.n);if(!sup){sup={name:PF.n,phone:PF.p,addr:PF.a,note:PF.t,t:Date.now()};S.suppliers.push(sup)}
  const pid=nextFreeId("PO-","po",S.po,4);S.poSeq=Math.max(+S.poSeq||0,pid.n);const p={id:pid.id,t:Date.now(),ut:Date.now(),sup,disc:0,discPct:0,cashDisc:0,pay:PF.pay||'كاش',status:"open",lines:poDraft.map(l=>{var q=Math.max(1,+l.q||1);var o={sku:l.sku,q:q,c:Math.max(0,+l.c||0),dm:l.dm||'a',dv:Math.max(0,+l.dv||0),r:0};if(Array.isArray(l.uc)&&l.uc.length===q)o.uc=l.uc.map(x=>Math.max(0,+x||0));return o}),log:[]};S.po.unshift(p);save();poSel=p.id;poDraft=[];PK.po={q:"",open:false};toast("تم إنشاء "+p.id);render()}
 function poDetail(p){const t=poTot(p),l=poLab(p),op=p.status=="open";
- const rows=p.lines.map((x,k)=>{const g=x.q*x.c,d=g-poLineNet(x);const it=by(x.sku);
-  return `<tr><td class="t-i"><div class="pof-name">${it?it.name:x.sku}</div><div class="pof-sku">${x.sku}</div></td><td class="n">${x.q}</td><td class="n">${x.r}</td><td class="n"><b>${p.status=="canceled"?"-":x.q-x.r}</b></td><td class="n">${f(x.c)}</td><td class="n">${d?(f(d)+(x.dm=='p'?' <span class="note">'+x.dv+'%</span>':'')):'-'}</td><td class="n pof-sum-c">${f(poLineNet(x))}</td>${op?`<td class="n">${x.q-x.r>0?`<input type="number" min="0" max="${x.q-x.r}" value="0" id="rc-${k}" dir="ltr" style="width:76px;text-align:center">`:"✓"}</td>`:""}</tr>`}).join("");
+ const rows=p.lines.map((x,k)=>{const g=x.q*x.c,dv0=Math.max(0,+x.dv||0),d=(x.dm=='p')?g*dv0/100:dv0;const it=by(x.sku);
+  return `<tr><td class="t-i"><div class="pof-name">${it?it.name:x.sku}</div><div class="pof-sku">${x.sku}</div></td><td class="n">${x.q}</td><td class="n">${x.r}</td><td class="n"><b>${p.status=="canceled"?"-":x.q-x.r}</b></td><td class="n">${f(x.c)}</td><td class="n">${d?(f(d)+(x.dm=='p'?' <span class="note">'+x.dv+'%</span>':'')):'0'}</td><td class="n pof-sum-c">${f(poLineNet(x))}</td>${op?`<td class="n">${x.q-x.r>0?`<input type="number" min="0" max="${x.q-x.r}" value="0" id="rc-${k}" dir="ltr" style="width:76px;text-align:center">`:"✓"}</td>`:""}</tr>`}).join("");
  return `<div class="card"><div class="row"><button class="b s sm" onclick="poSel=null;render()">${L('رجوع','Back')}</button><h3 style="margin:0">${p.id}</h3><span class="tag ${l[1]}">${l[0]}</span><button class="b s sm delbtn" style="margin-inline-start:auto" onclick="delPO('${p.id}')">${L('حذف الأمر','Delete order')}</button></div>
  <p><b>${L('المورد','Supplier')}:</b> ${p.sup.name} · ${p.sup.phone||""} · ${p.sup.addr||""}<br><span class="note">${p.sup.note||""}</span><br><span class="note">${L('تاريخ الأمر','Order date')}: ${dstr(p.t)}</span></p>
  <div class="pof-tbl"><table class="pof-lines"><colgroup><col><col style="width:78px"><col style="width:78px"><col style="width:88px"><col style="width:104px"><col style="width:132px"><col style="width:118px"><col style="width:112px"></colgroup><thead><tr><th>${L('الصنف','Item')}</th><th class="n">${L('مطلوب','Wanted')}</th><th class="n">${L('مستلم','Received')}</th><th class="n">${L('متبقي','Remaining')}</th><th class="n">${L('التكلفة','Cost')}</th><th class="n">${L('الخصم','Discount')}</th><th class="n">${L('الإجمالي','Total')}</th>${op?`<th class="n">${L('استلام الآن','Receive now')}</th>`:""}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -8170,7 +8173,9 @@ html[data-theme="dark"] #app table.aq-stk td::before{color:#A7BECD!important}
     if(minW>avail+1 || t.getBoundingClientRect().width>avail+1 || t.scrollWidth>avail+1)over=true;
     if(!over){
       for(var z=0;z<all.length;z++){
-        if(all[z].scrollWidth>all[z].clientWidth+1 && widestWord(all[z])>all[z].clientWidth+1){over=true;break}
+        var st2=getComputedStyle(all[z]);
+        var pd2=(parseFloat(st2.paddingLeft)||0)+(parseFloat(st2.paddingRight)||0);
+        if(widestWord(all[z])+pd2>all[z].clientWidth+1){over=true;break}
       }
     }
     if(over)t.classList.add('aq-stk');
@@ -8241,6 +8246,22 @@ html[data-theme="dark"] #app table tr.aq-tot{background:#123449!important}
 <style id="aql-v117-uc">
 #app .pof .pof-uc{margin-top:4px;font:600 11px/1 inherit;padding:5px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#0B3350;cursor:pointer}
 html[data-theme="dark"] #app .pof .pof-uc{background:#123449;border-color:#173D55;color:#E6EEF5}
+</style>
+<style id="aql-v126-po">
+/* the discount cell is one control: the amount field and its currency box never overlap */
+#app .pof-lines .pof-dz{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important}
+#app .pof-lines .pof-dz input{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+#app .pof-lines .pof-dm{flex:0 0 36px!important;width:36px!important;min-width:36px!important}
+</style>
+<style id="aql-v127-po2">
+/* the discount cell is two tracks of fixed shape: the amount field and its currency box never collide */
+#app .pof-lines .pof-dz{display:grid!important;grid-template-columns:minmax(0,1fr) 36px!important;
+  align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+#app .pof-lines .pof-dz input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#app .pof-lines .pof-dm{width:36px!important;min-width:36px!important;max-width:36px!important;box-sizing:border-box!important}
+#app .pof-lines td{overflow:visible!important}
+/* a stacked order line: the receive box takes the row's full width, never a one-character column */
+#app table.aq-stk td>input[type=number],#app table.aq-stk td>input:not([type]){width:100%!important;max-width:220px!important;box-sizing:border-box!important}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
