@@ -3894,7 +3894,8 @@ function syncApply(d){
 }
 function syncPull(){
   if(!SYNC.on)return;
-  if(SYNC.busy)return;          /* the pull already in flight sets the state when it lands */
+  if(SYNC.busy)return;
+  var _np=Date.now();if(_np-(SYNC.lastPullAt||0)<4000)return;SYNC.lastPullAt=_np;          /* the pull already in flight sets the state when it lands */
   SYNC.busy=true;
   fetch(syncU("/doc2.json"))
    .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
@@ -4128,7 +4129,7 @@ const AXG=[["Home","الرئيسية",["dash"]],["Product information management
 const AXN={profile:"User profile",dash:"Role center",tree:"Released products · Item groups",inv:"On-hand inventory",count:"Counting journals",po:"Purchase orders",ord:"Sales orders",cust:"Customers",sales:"Sales transactions",pos:"Retail POS",wk:"Workers · Advances",users:"Users",set:"Parameters"};
 function nav(){$("#side").style.display=ME?"block":"none";$("#side").innerHTML=ME?AXG.map(g=>g[2].filter(can).map(t=>`<button class="${tab==t?"on":""}" onclick="go('${t}')">${TABS.find(x=>x[0]==t)[1]}</button>`).join("")).filter(Boolean).join('<div class="sep"></div>')+'<div class="sft">Powered by Silver Pyramids</div>':"";try{fbTabs()}catch(e){}}
 function avInner(u){return u.photo?`<img src="${u.photo}">`:(u.name||"?")[0]}
-function avMenu(){const it=(t,l)=>can(t)?`<button onclick="go('${t}');menu(0)">${l}</button>`:"";return `<div class="avw"><button class="av" id="avb" onclick="event.stopPropagation();menu()" title="الحساب">${avInner(ME)}</button><div class="menu" id="mn" onclick="event.stopPropagation()"><div class="mh"><b>${ME.name}</b><small>${ROLES[ME.role]} · ${ME.user}</small></div><button onclick="fbTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'الوضع النهاري':'الوضع الليلي'}</button><button onclick="setLang(LANG=='en'?'ar':'en');menu(0)">${LANG=='en'?'العربية':'English'}</button><button class="dg" onclick="logout()">تسجيل الخروج</button></div></div>`}
+function avMenu(){const it=(t,l)=>can(t)?`<button onclick="go('${t}');menu(0)">${l}</button>`:"";return `<div class="avw"><button class="av" id="avb" onclick="event.stopPropagation();menu()" title="الحساب">${avInner(ME)}</button><div class="menu" id="mn" onclick="event.stopPropagation()"><div class="mh"><b>${ME.name}</b><small>${ROLES[ME.role]} · ${ME.user}</small></div><button onclick="go('profile');menu(0)">الملف الشخصي</button>${it("users","المستخدمون")}${it("set","الإعدادات")}<button onclick="fbTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'الوضع النهاري':'الوضع الليلي'}</button><button onclick="setLang(LANG=='en'?'ar':'en');menu(0)">${LANG=='en'?'العربية':'English'}</button><button class="dg" onclick="logout()">تسجيل الخروج</button></div></div>`}
 function menu(o){const m=$("#mn");if(!m)return;const on=o===undefined?!m.classList.contains("on"):!!o;m.classList.toggle("on",on);$("#avb").classList.toggle("on",on)}
 document.addEventListener("click",()=>menu(0));document.addEventListener("keydown",e=>{if(e.key=="Escape")menu(0)});
 function upPhoto(){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,160/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ME.photo=c.toDataURL("image/jpeg",.85);ME.ut=Date.now();save();toast("تم حفظ الصورة");render()};im.src=r.result};r.readAsDataURL(fl)};inp.click()}
@@ -7575,6 +7576,30 @@ header .logo img,header .logo .lr img{width:64px!important;height:30px!important
       document.body.classList.toggle('aq-noauth',out);
       var bar=document.getElementById('aqlbar');
       if(bar){if(out){bar.style.setProperty('display','none','important')}else{bar.style.removeProperty('display')}}
+      /* the phone's own avatar lives in this sheet header */
+      var _sh=document.getElementById('aqlmore');
+      var hdr=(_sh&&_sh.classList.contains('open'))?_sh.querySelector('.am-h'):null;
+      if(hdr&&!hdr.querySelector('#aqlav')){
+        var av=document.createElement('button');av.type='button';av.id='aqlav';av.setAttribute('aria-label','\u0627\u0644\u062d\u0633\u0627\u0628');
+        av.onclick=function(e){e.stopPropagation();try{closeMore()}catch(_e){};try{go('profile')}catch(_e){}};
+        var row=hdr.querySelector('#phlangrow')||hdr.querySelector('#aqlmorex');
+        if(row&&row.parentNode===hdr){hdr.insertBefore(av,row)}else{hdr.appendChild(av)}
+      }
+      if(hdr){
+        var av2=hdr.querySelector('#aqlav');
+        if(av2){
+          var _p='';try{_p=(typeof ME!=='undefined'&&ME&&ME.photo)?String(ME.photo):''}catch(e){}
+          var _n='';try{_n=(typeof ME!=='undefined'&&ME)?String(ME.name||''):''}catch(e){}
+          var _i='';try{_i=(_n.replace(/^\u0627\u0644/,'').trim()||'?').charAt(0)}catch(e){_i='?'}
+          var _cur=av2.getAttribute('data-sig')||'';
+          var _sig=_p?('p'+_p.length+_p.slice(-12)):('i'+_i);
+          if(_cur!==_sig){
+            av2.setAttribute('data-sig',_sig);
+            if(_p){av2.innerHTML='<img alt="" src="'+_p.replace(/"/g,'&quot;')+'">';av2.setAttribute('data-ph','1')}
+            else{av2.innerHTML='';av2.removeAttribute('data-ph');av2.textContent=_i}
+          }
+        }
+      }
       /* the sheet chevrons are inline SVG, kept alive while it is open */
       var mo=document.getElementById('aqlmore');
       if(mo&&mo.classList.contains('open')){
@@ -7720,7 +7745,7 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
     profile:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5S19.5 16 19.5 20"/>'
   };
   var ITEMS=[['po','أوامر الشراء'],['ord','طلبات العملاء'],['inv','المخزن والباركود'],['count','الجرد'],['swap','المبادلات'],
-             ['cust','العملاء'],['wk','العمالة والسلف'],['users','المستخدمون'],['set','الإعدادات'],['profile','الملف الشخصي']];
+             ['cust','العملاء'],['wk','العمالة والسلف']];
   function allowed(t){try{return (typeof can!=='function')||can(t)}catch(e){return false}}
   function svg(k){return '<svg viewBox="0 0 24 24">'+I[k]+'</svg>'}
   function rail(){
@@ -7843,6 +7868,37 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   setInterval(labels,900);
   try{labels()}catch(e){}
 })();</script>
+<style id="aql-v110-av">
+#aqlmore #aqlav{flex:0 0 auto;width:38px!important;height:38px!important;min-width:38px!important;border-radius:999px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;
+  padding:0!important;border:0!important;background:#0B3350!important;color:#E6EEF5!important;
+  font:600 15px/1 inherit!important;cursor:pointer!important}
+#aqlmore #aqlav img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:999px!important;display:block!important}
+html:not([data-theme="dark"]) #aqlmore #aqlav{background:#0B3350!important;color:#FFFFFF!important}
+</style>
+<style id="aql-v112-av">
+/* the photo in a clean circle: no ring, no outline, no glow */
+#fbh #avb{border:0!important;box-shadow:none!important;outline:0!important;overflow:visible!important}
+#fbh #avb[data-ph="1"]{background:transparent!important}
+#fbh #avb img{box-shadow:none!important;border:0!important;outline:0!important}
+/* the status dot stays, pushed out so it sits on the rim and reads as its own mark */
+#fbh #avb:after{content:""!important;display:block!important;position:absolute!important;
+  inset-inline-end:-3px!important;bottom:-3px!important;width:12px!important;height:12px!important;
+  border-radius:50%!important;background:#31a24c!important;border:2px solid #FFFFFF!important;
+  box-shadow:none!important;z-index:3!important}
+html[data-theme="dark"] #fbh #avb:after{border-color:#05141F!important}
+#aqlmore #aqlav{border:0!important;box-shadow:none!important;outline:0!important;overflow:visible!important;position:relative!important}
+#aqlmore #aqlav img{border-radius:999px!important}
+#aqlmore #aqlav{height:38px!important;min-height:38px!important;max-height:38px!important;align-self:center!important;box-sizing:border-box!important}
+#aqlmore #aqlav:after{content:""!important;display:block!important;position:absolute!important;
+  inset-inline-end:-3px!important;bottom:-3px!important;width:12px!important;height:12px!important;
+  border-radius:50%!important;background:#31a24c!important;border:2px solid #FFFFFF!important;z-index:3!important}
+html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
+/* profile page and any other avatar: plain circle */
+#app .ph,#app .pfp .ph{border:0!important;box-shadow:none!important;outline:0!important}
+#app .ph::after,#app .ph:after{content:none!important;display:none!important}
+#app .av{border:0!important;box-shadow:none!important;outline:0!important}
+</style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
