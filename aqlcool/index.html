@@ -3833,11 +3833,14 @@ function syncMerge(local,remote){
     if(ls>rs){                     /* this device holds the newer stock */
       it.units=Array.isArray(l.units)?l.units.slice():[];
       it.shop=Array.isArray(l.shop)?l.shop.slice():[];
+      if(l.ucost&&typeof l.ucost==='object')it.ucost=l.ucost;
       it.stockAt=ls;
     } else if(rs>ls){              /* the shared copy is newer: the local unit list is dropped, never merged */
     } else if(JSON.stringify(l.units||[])!==JSON.stringify(it.units||[])||JSON.stringify(l.shop||[])!==JSON.stringify(it.shop||[])){
       /* same age but different contents: the copy that came through the reset wins, and is stamped so it stays won */
-      it.units=(l.units||[]).slice();it.shop=(l.shop||[]).slice();it.stockAt=Date.now();
+      it.units=(l.units||[]).slice();it.shop=(l.shop||[]).slice();
+      if(l.ucost&&typeof l.ucost==='object')it.ucost=l.ucost;
+      it.stockAt=Date.now();
     }
     if(Array.isArray(l.comps)&&!Array.isArray(it.comps))it.comps=l.comps;
   });
@@ -4095,6 +4098,8 @@ setInterval(function(){if(FBAUTH.key&&FBAUTH.ref&&Date.now()>=FBAUTH.exp){try{au
 
 const f=n=>Math.round(n).toLocaleString("en-US");const $=s=>document.querySelector(s);const by=sku=>S.items.find(i=>i.sku==sku);
 const stock=i=>(i.units||[]).length;
+const unitCost=(i,sr)=>{var m=(i&&i.ucost)||{};return (m[sr]!=null&&m[sr]!=='')?+m[sr]:(+((i&&i.cost)||0))};
+const stockVal=i=>(i.units||[]).reduce((a,x)=>a+unitCost(i,x),0)+((i.shop||[]).reduce((a,x)=>a+unitCost(i,x),0));
 function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 function vel(i){const c=Date.now()-30*DAY;return S.sales.filter(s=>s.sku==i.sku&&s.t>c).reduce((a,s)=>a+s.qty,0)/30}
 function sugg(i){const v=vel(i);const target=Math.max(i.min,Math.ceil(v*(S.cfg.lead+S.cfg.cover)));const need=Math.max(0,target-stock(i));return{v,target,need,days:v>0?stock(i)/v:999}}
@@ -4155,7 +4160,7 @@ login(){return `<div class="login"><div class="card"><div class="logo">${window.
 users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
 <div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div><div class="row"><input id="np" type="password" placeholder="كلمة المرور"><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
-dash(){const val=S.items.reduce((a,i)=>a+stock(i)*i.cost,0),units=S.items.reduce((a,i)=>a+stock(i),0);
+dash(){const val=S.items.reduce((a,i)=>a+stockVal(i),0),units=S.items.reduce((a,i)=>a+stock(i),0);
  const mon=S.sales.filter(s=>s.t>Date.now()-30*DAY),rev=mon.reduce((a,s)=>a+s.price*s.qty,0),prof=mon.reduce((a,s)=>a+(s.price-by(s.sku).cost)*s.qty,0);
  const lastC=S.counts[0],next=new Date(S.cfg.lastAuto+7*DAY);
  return `<div class="grid g4"><div class="card kpi"><b>${units}</b><span>وحدة تكييف في المخزن</span></div><div class="card kpi"><b>${f(val)} ج</b><span>قيمة المخزن (بالتكلفة)</span></div><div class="card kpi"><b>${f(rev)} ج</b><span>مبيعات آخر 30 يوم</span></div><div class="card kpi"><b>${f(prof)} ج</b><span>ربح آخر 30 يوم</span></div></div>
@@ -4190,8 +4195,9 @@ set(){const D=["الأحد","الاثنين","الثلاثاء","الأربعا�
 const shopQ=i=>i.units.filter(u=>(i.shop||[]).includes(u)).length,whQ=i=>stock(i)-shopQ(i);
 const dstr=t=>t?new Date(t).toLocaleDateString(LOC()):"-",iso=t=>t?new Date(t).toISOString().slice(0,10):"";
 const pdt=v=>v?new Date(v+"T12:00:00").getTime():0;
-const poLineNet=l=>{const g=(+l.q||0)*(+l.c||0);const dv=Math.max(0,+l.dv||0);const d=l.dm=='p'?g*Math.min(100,dv)/100:Math.min(g,dv);return Math.max(0,g-d)};
-const poTot=p=>{const g=p.lines.reduce((a,l)=>a+l.q*l.c,0);const net=p.lines.reduce((a,l)=>a+poLineNet(l),0);const pct=g*Math.min(100,Math.max(0,+p.discPct||0))/100;const d=Math.max(0,+p.disc||0),cd=Math.max(0,+p.cashDisc||0);return {q:p.lines.reduce((a,l)=>a+l.q,0),r:p.lines.reduce((a,l)=>a+l.r,0),g:g,ld:g-net,pct:pct,d:d,cd:cd,v:Math.max(0,net-pct-d-cd)}};
+const poLineG=l=>(l.uc&&l.uc.length)?l.uc.reduce((a,x)=>a+(+x||0),0):(+l.q||0)*(+l.c||0);
+const poLineNet=l=>{const g=poLineG(l);const dv=Math.max(0,+l.dv||0);const d=l.dm=='p'?g*Math.min(100,dv)/100:Math.min(g,dv);return Math.max(0,g-d)};
+const poTot=p=>{const g=p.lines.reduce((a,l)=>a+poLineG(l),0);const net=p.lines.reduce((a,l)=>a+poLineNet(l),0);const pct=g*Math.min(100,Math.max(0,+p.discPct||0))/100;const d=Math.max(0,+p.disc||0),cd=Math.max(0,+p.cashDisc||0);return {q:p.lines.reduce((a,l)=>a+l.q,0),r:p.lines.reduce((a,l)=>a+l.r,0),g:g,ld:g-net,pct:pct,d:d,cd:cd,v:Math.max(0,net-pct-d-cd)}};
 function poLab(p){const t=poTot(p);if(p.status=="canceled")return["ملغي","r"];if(p.status=="received")return["تم الاستلام","g"];return[t.r?"مفتوح - استلام جزئي":"مفتوح - لم يُستلم",""]}
 const ordPaid=o=>o.pays.reduce((a,p)=>a+p.amt,0),ordTotal=o=>o.lines.reduce((a,l)=>a+l.q*l.price,0)-(o.disc||0);
 function sheetHtml(o){const paid=ordPaid(o),tot=ordTotal(o);const c=S.cfg;return `<div class="sheet">${pwm()}<div style="text-align:center">${window.aqShopLogoP()?`<img src="${c.logo||window.AQLOGO}" style="height:60px;max-width:180px;object-fit:contain">`:""}</div><h2>${c.shopName||"Hi-Tech"}</h2><p style="text-align:center;margin:0">${c.shopAddr||""} · ${c.shopPhone||""}</p><h3 style="text-align:center">أمر بيع / عقد طلب عميل</h3>
@@ -4460,7 +4466,8 @@ function poForm(){const sel=PF.n||"";
  const row=(l,k)=>{const it=by(l.sku)||{name:l.sku,sku:l.sku};
   return '<tr><td class="t-i" data-l="'+L('الصنف','Item')+'"><div class="pof-name">'+it.name+'</div><div class="pof-sku">'+it.sku+(it.cap&&it.cap!='-'?' · '+it.cap:'')+'</div></td>'+
   '<td class="n" data-l="'+L('الكمية','Qty')+'"><input class="pof-num" type="number" min="1" dir="ltr" value="'+l.q+'" oninput="pofSet('+k+',\'q\',this.value)"></td>'+
-  '<td class="n" data-l="'+L('التكلفة','Cost')+'"><input class="pof-num" type="number" min="0" dir="ltr" value="'+l.c+'" oninput="pofSet('+k+',\'c\',this.value)"></td>'+
+  '<td class="n" data-l="'+L('التكلفة','Cost')+'"><input class="pof-num" type="number" min="0" dir="ltr" value="'+l.c+'" oninput="pofSet('+k+',\'c\',this.value)">'+
+    ((+l.q||0)>1?('<button type="button" class="pof-uc" onclick="poUnitCosts('+k+')" title="'+L('تكلفة كل وحدة','Cost per unit')+'">'+(l.uc&&l.uc.length===+l.q?L('لكل وحدة ✓','Per unit ✓'):L('لكل وحدة','Per unit'))+'</button>'):'')+'</td>'+
   '<td class="n" data-l="'+L('الخصم','Discount')+'"><div class="pof-dz"><input class="pof-num" type="number" min="0" dir="ltr" placeholder="0" value="'+(l.dv?l.dv:'')+'" oninput="pofSet('+k+',\'dv\',this.value)"><button type="button" class="pof-dm'+(l.dm=='p'?' pct':'')+'" id="pof-dm'+k+'" onclick="pofDM('+k+')" title="'+L('مبلغ / نسبة','Amount / percent')+'">'+(l.dm=='p'?'%':L('ج','EGP'))+'</button></div></td>'+
   '<td class="n t-sum" data-l="'+L('الإجمالي','Total')+'"><span class="pof-sum-c" id="pof-r'+k+'">'+f(poLineNet(l))+'</span></td>'+
   '<td class="t-x"><button type="button" class="pof-del" title="'+L('حذف السطر','Remove line')+'" onclick="pfRead();poDraft.splice('+k+',1);render()">×</button></td></tr>'};
@@ -4504,6 +4511,19 @@ function poForm(){const sel=PF.n||"";
  </div>
 </div>`}
 function pickSup(k){if(k==="")return;const x=S.suppliers[k];PF={n:x.name,p:x.phone,a:x.addr,t:x.note};render()}
+
+async function poUnitCosts(k){
+  const l=poDraft[k]; if(!l)return;
+  const n=Math.max(1,+l.q||1), out=[];
+  for(let j=0;j<n;j++){
+    const cur=(l.uc&&l.uc[j]!=null)?l.uc[j]:(+l.c||0);
+    const v=await promptT(L('تكلفة الوحدة ','Cost for unit ')+(j+1)+' / '+n,String(cur),L('تكلفة كل وحدة','Cost per unit'));
+    if(v===null){out.length=0;break}
+    out.push(Math.max(0,+String(v).replace(/[^\d.]/g,'')||0));
+  }
+  if(out.length===n){l.uc=out;toast(L('تم تخصيص تكلفة لكل وحدة','Each unit now has its own cost'))}
+  render();
+}
 function savePO(){if(!guard('act_po_new'))return;pfRead();if(!PF.n)return toast("اكتب اسم المورد");if(!poDraft.length)return toast("أضف صنف واحد على الأقل");let sup=S.suppliers.find(x=>x.name==PF.n);if(!sup){sup={name:PF.n,phone:PF.p,addr:PF.a,note:PF.t,t:Date.now()};S.suppliers.push(sup)}
  const pid=nextFreeId("PO-","po",S.po,4);S.poSeq=Math.max(+S.poSeq||0,pid.n);const p={id:pid.id,t:Date.now(),ut:Date.now(),sup,disc:0,discPct:0,cashDisc:0,pay:PF.pay||'كاش',status:"open",lines:poDraft.map(l=>({sku:l.sku,q:Math.max(1,+l.q||1),c:Math.max(0,+l.c||0),dm:l.dm||'a',dv:Math.max(0,+l.dv||0),r:0})),log:[]};S.po.unshift(p);save();poSel=p.id;poDraft=[];PK.po={q:"",open:false};toast("تم إنشاء "+p.id);render()}
 function poDetail(p){const t=poTot(p),l=poLab(p),op=p.status=="open";
@@ -4529,7 +4549,7 @@ async function recvPO(id,opt){
     var l=p0.lines[k],e=$("#rc-"+k),q=e?Math.min(+e.value||0,l.q-l.r):0;
     if(q>0){
       var ss=await askSerials(l.sku,q);
-      if(ss&&ss.length){plan.push({k:k,n:ss.length});got.push(l.sku+" x"+ss.length+(ss.length<q?" ("+(q-ss.length)+" بدون سيريال)":""))}
+      if(ss&&ss.length){plan.push({k:k,n:ss.length,serials:ss.slice(),base:(+l.r||0),line:l});got.push(l.sku+" x"+ss.length+" ("+ss.map(function(sr,jj){var cc=(l.uc&&l.uc[(+l.r||0)+jj]!=null)?+l.uc[(+l.r||0)+jj]:(+l.c||0);return f(cc)}).join(" / ")+")"+(ss.length<q?" ("+(q-ss.length)+" بدون سيريال)":""))}
     }
   }
   if(!got.length){
@@ -4539,7 +4559,12 @@ async function recvPO(id,opt){
   /* the dialogs were async: a sync pull may have replaced the record, so take it fresh and write once */
   var p=S.po.find(x=>x.id==id);
   if(!p)return {ok:false,msg:'الأمر اختفى أثناء الحفظ، حاول تاني'};
-  for(var j=0;j<plan.length;j++){p.lines[plan[j].k].r+=plan[j].n}
+  for(var j=0;j<plan.length;j++){
+    var pl=plan[j],ln=p.lines[pl.k],it=by(ln.sku);
+    if(it){it.ucost=it.ucost||{};
+      for(var z=0;z<pl.n;z++){var sr=pl.serials[z];if(!sr)continue;var cc=(ln.uc&&ln.uc[pl.base+z]!=null)?+ln.uc[pl.base+z]:(+ln.c||0);it.ucost[sr]=cc}it.stockAt=Date.now();it.ut=Date.now()}
+    ln.r+=pl.n;
+  }
   p.ut=Date.now();
   p.log.push({t:Date.now(),txt:"استلام: "+got.join("، ")});
   if(p.lines.every(x=>x.r>=x.q)){p.status="received";p.log.push({t:Date.now(),txt:"اكتمل الاستلام"})}
@@ -8212,6 +8237,10 @@ html[data-theme="dark"] #app table tr.aq-tot{background:#123449!important}
     padding:0 0 6px!important;margin:0!important}
   #app table tr.aq-tot td:first-child::before{content:none!important}
 }
+</style>
+<style id="aql-v117-uc">
+#app .pof .pof-uc{margin-top:4px;font:600 11px/1 inherit;padding:5px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#0B3350;cursor:pointer}
+html[data-theme="dark"] #app .pof .pof-uc{background:#123449;border-color:#173D55;color:#E6EEF5}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
