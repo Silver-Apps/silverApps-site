@@ -4172,7 +4172,7 @@ inv(){const list=S.items.filter(i=>!brandF||i.brand==brandF);const it=selSku&&by
  ${it?`<div class="card"><h3>${it.name}</h3><div class="row"><label>قطاعي <input id="pr" type="number" value="${it.retail}" style="width:110px"></label><label>جملة <input id="pw" type="number" value="${it.whole}" style="width:110px"></label><label>تكلفة <input id="pc" type="number" value="${it.cost}" style="width:110px"></label><button class="b sm" onclick="savePrice()">حفظ الأسعار</button></div>
  <div class="row"><button class="b s sm" onclick="recv()">+ استلام وحدات (توليد باركود)</button><button class="b s sm" onclick="window.print()">طباعة الاستيكرات</button></div><h3>باركود كل وحدة (${stock(it)})</h3><div class="labels">${it.units.map(u=>`<div class="bc">${bcSvg(u)}<br>${u}<br>${it.brand} ${it.cap} · ${f(it.retail)} ج</div>`).join("")}</div>`:''}</div>`},
 pos(){cartSync();const tot=cart.reduce((a,c)=>a+c.price,0);
- return `<div class="pos"><div class="card"><h3>الكاشير</h3><div class="row"><input id="scan" placeholder="امسح سيريال الوحدة أو باركود الموديل (Enter)" style="flex:1" onkeydown="if(event.key=='Enter')scan(this.value)" autofocus><select id="ptype" onchange="PT=this.value;repr()"><option ${PT=="قطاعي"?"selected":""}>قطاعي</option><option ${PT=="جملة"?"selected":""}>جملة</option></select></div>
+ return `<div class="pos"><div class="card"><h3>الكاشير</h3><div class="row"><input id="scan" placeholder="امسح سيريال الوحدة أو باركود الموديل (Enter)" style="flex:1" onkeydown="if(event.key=='Enter')scan(this.value)"><select id="ptype" onchange="PT=this.value;repr()"><option ${PT=="قطاعي"?"selected":""}>قطاعي</option><option ${PT=="جملة"?"selected":""}>جملة</option></select></div>
  <div class="row"><span class="note">تجربة سريعة:</span>${S.items.filter(i=>stock(i)).slice(0,4).map(i=>`<button class="b s sm" onclick="scan('${i.units[0]}')">${i.brand} ${i.cap}</button>`).join("")}</div>
  <table><tr><th>الوحدة</th><th>باركود</th><th>السعر</th><th></th></tr>${cart.map((c,k)=>`<tr><td>${c.name}</td><td class="rec">${c.bc}</td><td>${f(c.price)}</td><td><button class="b s sm" onclick="cart.splice(${k},1);repr()">x</button></td></tr>${compBlock(c.sku,1,4,"p")}`).join("")||`<tr><td colspan=4 class="note">السلة فاضية، امسح أول وحدة</td></tr>`}</table>
  <div class="row" style="margin-top:12px"><input id="cust" list="cl3" placeholder="اسم العميل" style="flex:1;min-width:170px"><datalist id="cl3">${S.cust.map(c=>`<option>${c.name}`).join("")}</datalist><input id="cphone" placeholder="التليفون" style="width:140px"><input id="disc" type="number" placeholder="الخصم (ج)" style="width:110px" oninput="updTot()"><select id="pay" style="width:132px" title="طريقة الدفع"><option>نقدي</option><option>فودافون كاش</option><option>إنستاباي</option><option>تحويل بنكي</option><option>آجل</option></select></div>
@@ -4363,6 +4363,8 @@ function addUnitSerial(sku,raw){
 /* one scan per physical unit. A serial that already exists is the same unit: the dialog says so,
    nothing is added, and closing it opens that unit's record. A different serial is a new unit. */
 async function askSerials(sku,count,label){
+  var pre=(window.__SCAN_SERIALS||{})[sku];
+  if(pre&&pre.length>=count){window.__SCAN_SERIALS[sku]=pre.slice(count);return pre.slice(0,count)}
   var got=[],i=by(sku),nm=(i&&i.name)||label||sku,dup=null;
   for(var k=0;k<count;k++){
     dup=null;
@@ -4955,7 +4957,7 @@ function posPage(){cartSync();const t=posTot(),a=instAmt(t);
   :`<p class="note">اختار الفاتورة اللي هترجع منها</p><table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th></th></tr>${invs.slice(0,12).map(s=>`<tr><td><b>${s.inv}</b></td><td>${dstr(s.t)}</td><td>${s.cust||'-'}</td><td><button class="b s sm" onclick="retPick('${s.inv}')">فتح</button></td></tr>`).join('')}</table>`}</div>`:'';
  return `<div class="pos">
  <div class="card"><h3>الكاشير</h3>
- <div class="row"><input id="scan" placeholder="امسح سيريال الوحدة أو باركود الموديل (Enter)" style="flex:1" onkeydown="if(event.key=='Enter')scan(this.value)" autofocus>
+ <div class="row"><input id="scan" placeholder="امسح سيريال الوحدة أو باركود الموديل (Enter)" style="flex:1" onkeydown="if(event.key=='Enter')scan(this.value)">
   <select id="ptype" onchange="PT=this.value;repr()"><option value="قطاعي" ${PT=='قطاعي'?'selected':''}>قطاعي</option><option value="جملة" ${PT=='جملة'?'selected':''}>جملة</option></select></div>
  <div class="row"><div style="flex:1;min-width:0">${pkHTML('pos',L('ابحث بالاسم أو الكود واختار الصنف لإضافته','Search by name or code and pick the item to add'))}</div><span class="note">${L('بدون باركود','No barcode')}</span></div>
  <table><tr><th>الوحدة</th><th>باركود</th><th>السعر</th><th></th></tr>${cart.map((c,k)=>`<tr><td>${c.name}</td><td class="rec">${c.bc}</td><td>${f(c.price)}</td><td><button class="b s sm" onclick="cart.splice(${k},1);repr()">x</button></td></tr>${compBlock(c.sku,1,4,'p')}`).join('')||`<tr><td colspan=4 class="note">${L('السلة فاضية، امسح أول وحدة أو ضيف يدوي','The cart is empty. Scan a unit or add one manually')}</td></tr>`}</table>
@@ -5722,78 +5724,94 @@ else go(H)}
   function openRecv(){
     var ctx=poContext();
     if(!ctx){ if(typeof toast==='function')toast(T('افتح أمر شراء الأول','Open a purchase order first')); return; }
+    var ST={sel:null,got:{}};
+    ctx.lines.forEach(function(l,k){ST.got[k]=[]});
     var s=sheet(T('استلام بالباركود · '+ctx.id,'Receive by barcode · '+ctx.id));
     var body=s.body;
     var warnBox=el('div'); warnBox.style.display='none';
-    body.appendChild(scanRow(function(code){ onScan(code) }, T('امسح باركود الكرتونة أو الوحدة','Scan the carton or unit barcode')));
-    body.appendChild(warnBox);
-    var list=el('div'); body.appendChild(list);
-    var total=el('div'); body.appendChild(total);
+    var scan=el('input'); scan.id='scv-in'; scan.setAttribute('dir','ltr'); scan.autocomplete='off'; scan.spellcheck=false;
+    scan.placeholder=T('امسح باركود الموديل، وبعدها سيريال كل وحدة','Scan the model barcode, then one serial per unit');
+    scan.style.cssText='width:100%;height:48px;border:1px solid #e4e4e7;border-radius:12px;padding:0 12px;font:600 15px inherit;letter-spacing:.6px;margin:0 0 8px;box-sizing:border-box';
+    var camBtn=el('button'); camBtn.type='button'; camBtn.textContent=T('كاميرا','Camera');
+    camBtn.style.cssText='width:100%;height:40px;margin:0 0 10px;border:1px solid #e4e4e7;background:#fff;border-radius:12px;font:600 13px inherit;color:#1d1d1f';
+    var list=el('div'); var total=el('div');
     var save=el('button'); save.type='button'; save.textContent=T('حفظ الاستلام','Save receipt');
     save.style.cssText='width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:#1d1d1f;color:#fff;font:600 14px inherit';
-    save.addEventListener('click',async function(){
-      if(save.__busy)return;
-      save.__busy=true;
-      var _lbl=save.textContent;
-      save.textContent=T('جاري الحفظ…','Saving…');
-      ctx.lines.forEach(function(l){ l.inp.value=String(l.got) });
-      var res=null;
-      try{ res=await recvPO(ctx.id,{quiet:true}); }
-      catch(e){ res={ok:false,msg:(e&&e.message)||T('حصل خطأ أثناء الحفظ','Something went wrong while saving')}; }
-      save.__busy=false; save.textContent=_lbl;
-      if(res&&res.ok){ s.wrap.remove(); if(typeof toast==='function')toast(res.msg); }
-      else{ warn(warnBox,(res&&res.msg)||T('لم يتم الحفظ','Nothing was saved')); }
-    });
-    body.appendChild(save);
+    body.appendChild(warnBox); body.appendChild(scan); body.appendChild(camBtn); body.appendChild(list); body.appendChild(total); body.appendChild(save);
+    function needOf(k){ return Math.max(0,parseInt(String(ctx.lines[k].ordered).replace(/[^\d]/g,''),10)||0) }
+    function complete(k){ return needOf(k)>0 && ST.got[k].length>=needOf(k) }
     function render(){
-      list.innerHTML=ctx.lines.map(function(l,i){
-        var ordered=parseFloat(String(l.ordered).replace(/[^\d.]/g,''))||0;
-        var pct=ordered?Math.min(100,Math.round(l.got/ordered*100)):0;
-        return '<div style="padding:10px 0;border-bottom:1px solid #f1f1f3">'+
+      list.innerHTML=ctx.lines.map(function(l,k){
+        var need=needOf(k), got=ST.got[k];
+        var on=(ST.sel===k);
+        return '<div data-line="'+k+'" style="padding:10px;border:1px solid '+(on?'#1d1d1f':'#ececef')+';border-radius:12px;margin-bottom:8px;background:'+(on?'#fafafa':'#fff')+'">'+
           '<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">'+
-          '<b style="font-weight:500;font-size:13.5px">'+l.name+'</b>'+
-          '<span style="color:#6e6e73;font-size:12.5px">'+T('مستلم ','Received ')+l.got+' '+T('من ','of ')+ordered+'</span></div>'+
-          '<div style="height:6px;background:#f1f1f3;border-radius:99px;margin:8px 0 6px;overflow:hidden"><div style="height:6px;width:'+pct+'%;background:'+(pct>=100?'#1d1d1f':'#c4161c')+';border-radius:99px;transition:width .18s"></div></div>'+
-          '<div style="display:flex;gap:8px;align-items:center"><button type="button" data-dec="'+i+'" style="width:38px;height:38px;border:1px solid #e4e4e7;background:#fff;border-radius:10px;font-size:16px">−</button>'+
-          '<input data-q="'+i+'" value="'+l.got+'" inputmode="numeric" style="width:64px;height:38px;text-align:center;border:1px solid #e4e4e7;border-radius:10px;font:inherit">'+
-          '<button type="button" data-inc="'+i+'" style="width:38px;height:38px;border:1px solid #e4e4e7;background:#fff;border-radius:10px;font-size:16px">+</button></div></div>';
+          '<b style="font-weight:600;font-size:13.5px">'+l.name+'</b>'+
+          '<span style="font-size:12.5px;color:'+(complete(k)?'#0a7f3f':'#6e6e73')+'">'+got.length+' / '+need+'</span></div>'+
+          '<div style="margin-top:6px;font-family:var(--f-mono);font-size:12px;color:#3a3a3d;line-height:1.5">'+
+            (got.length?got.map(function(x,j){return (j+1)+'. '+x}).join('<br>'):'<span style="color:#9a9aa0">'+T('مفيش سيريالات لسه','No serials yet')+'</span>')+'</div>'+
+          (complete(k)?'<div style="margin-top:4px;font-size:12px;color:#0a7f3f">'+T('البند كامل ✓','Line complete ✓')+'</div>':'')+
+        '</div>';
       }).join('');
-      var sum=ctx.lines.reduce(function(a,l){return a+l.got},0);
-      total.innerHTML='<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span style="color:#6e6e73">'+T('إجمالي المستلم','Total received')+'</span><b>'+sum+' '+T('وحدة','unit(s)')+'</b></div>';
-      [].slice.call(list.querySelectorAll('[data-inc]')).forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-inc');ctx.lines[i].got++;render()}});
-      [].slice.call(list.querySelectorAll('[data-dec]')).forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-dec');ctx.lines[i].got=Math.max(0,ctx.lines[i].got-1);render()}});
-      [].slice.call(list.querySelectorAll('[data-q]')).forEach(function(inp){inp.onchange=function(){var i=+inp.getAttribute('data-q');ctx.lines[i].got=Math.max(0,parseInt(inp.value||'0',10)||0);render()}});
+      var anyComplete=ctx.lines.some(function(l,k){return complete(k)});
+      save.disabled=!anyComplete;
+      save.style.opacity=anyComplete?'1':'.45';
+      var sum=ctx.lines.reduce(function(a,l,k){return a+ST.got[k].length},0);
+      total.innerHTML='<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13.5px"><span style="color:#6e6e73">'+T('سيريالات مسجلة','Serials scanned')+'</span><b>'+sum+'</b></div>';
+      [].slice.call(list.querySelectorAll('[data-line]')).forEach(function(d){d.onclick=function(){ST.sel=+d.getAttribute('data-line');render();scan.focus()}});
+    }
+    function ownerOf(serial){
+      try{ var o=serialOwner(serial); if(!o)return null;
+        var p=(S.po||[]).filter(function(x){return (x.lines||[]).some(function(l){return l.sku===o})})[0];
+        return {sku:o,order:p?p.id:null};
+      }catch(e){return null}
     }
     function onScan(code){
-      var up=String(code||'').trim().toUpperCase();
-      if(!up)return;
-      var hit=null, it=null;
-      try{ it=resolve(code); }catch(e){}
+      var raw=String(code||'').trim(); if(!raw)return;
+      var up=raw.toUpperCase();
+      var it=null;
+      try{
+        it=(S.items||[]).filter(function(i){return (i.mbc&&String(i.mbc)===raw)||(i.bc&&String(i.bc)===raw)})[0]||null;
+        if(!it){var m=allBc()[raw]; if(m)it=by(String(m).split(' ')[0])}
+        if(!it)it=by(raw)||by(up)||null;
+      }catch(e){}
       if(it&&it.sku){
-        var same=ctx.lines.filter(function(l){return l.sku&&String(l.sku).toUpperCase()===String(it.sku).toUpperCase()});
-        var open=same.filter(function(l){return l.got<(parseFloat(String(l.ordered).replace(/[^\d.]/g,''))||0)});
-        hit=open[0]||same[0]||null;
+        var idx=-1;
+        ctx.lines.forEach(function(l,k){ if(idx<0&&String(l.sku).toUpperCase()===String(it.sku).toUpperCase())idx=k });
+        if(idx<0){ warn(warnBox,T('الصنف «'+it.name+'» مش على الأمر '+ctx.id+' — مفيش حاجة اتغيرت','"'+it.name+'" is not on '+ctx.id+' — nothing changed')); return; }
+        ST.sel=idx; warn(warnBox,''); render(); return;
       }
-      if(!hit){
-        ctx.lines.forEach(function(l){
-          if(hit)return;
-          var cells=l.cells.join(' ').toUpperCase();
-          if(cells.indexOf(up)>=0){hit=l;return}
-          var pre=up.indexOf('-')>0?up.slice(0,up.lastIndexOf('-')):'';
-          if(pre&&cells.indexOf(pre)>=0){hit=l;return}
-        });
-      }
-      if(!hit){
-        if(!it) warn(warnBox,T('الباركود ده مش معروف للنظام ('+code+') — مفيش حاجة اتغيرت','This barcode is not recognised ('+code+') — nothing changed'));
-        else warn(warnBox,T('الصنف اللي امسحته «'+it.name+'» مش من أصناف الأمر '+ctx.id+' — ده صنف تاني','The item you scanned ("'+it.name+'") is not one of the items on '+ctx.id+' — it is a different item'));
-        return;
-      }
-      hit.got++;
-      render();
+      if(ST.sel==null){ warn(warnBox,T('امسح باركود الموديل الأول، عشان نعرف السيريال ده على أنهي بند','Scan the model barcode first, so the serial knows which line it belongs to')); return; }
+      var k=ST.sel, need=needOf(k);
+      if(ST.got[k].length>=need){ warn(warnBox,T('البند ده كامل ('+need+'). امسح موديل تاني','That line is complete ('+need+'). Scan another model')); return; }
+      var own=ownerOf(up);
+      if(own){ warn(warnBox,T('السيريال '+up+' مسجل بالفعل للصنف '+own.sku+(own.order?' في أمر '+own.order:'')+' — مفيش حاجة اتغيرت','Serial '+up+' already exists on '+own.sku+(own.order?' on order '+own.order:'')+' — nothing changed')); return; }
+      if(ST.got[k].indexOf(up)>=0){ warn(warnBox,T('السيريال ده مسجل في البند ده بالفعل','That serial is already on this line')); return; }
+      ST.got[k].push(up); warn(warnBox,''); render();
     }
+    scan.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.keyCode===13){ e.preventDefault(); e.stopPropagation(); var v=scan.value; scan.value=''; onScan(v); return }
+    });
+    camBtn.addEventListener('click',function(){ try{ scanCam(onScan) }catch(e){ toast(T('تعذر فتح الكاميرا','Could not open the camera')) } });
+    save.addEventListener('click',async function(){
+      if(save.__busy)return; save.__busy=true;
+      var lbl=save.textContent; save.textContent=T('جاري الحفظ…','Saving…');
+      window.__SCAN_SERIALS={};
+      ctx.lines.forEach(function(l,k){
+        var ser=ST.got[k].slice();
+        if(ser.length>=needOf(k)&&needOf(k)>0){ l.inp.value=String(needOf(k)); window.__SCAN_SERIALS[l.sku]=ser }
+        else l.inp.value='0';
+      });
+      var res=null;
+      try{ res=await recvPO(ctx.id,{quiet:true}) }
+      catch(e){ res={ok:false,msg:(e&&e.message)||T('حصل خطأ أثناء الحفظ','Something went wrong while saving')} }
+      save.__busy=false; save.textContent=lbl;
+      if(res&&res.ok){ s.wrap.remove(); toast(res.msg); }
+      else warn(warnBox,(res&&res.msg)||T('لم يتم الحفظ','Nothing was saved'));
+    });
     render();
+    setTimeout(function(){try{scan.focus()}catch(e){}},120);
   }
-
   function resolve(code){
     var up=String(code||'').trim();
     if(!up)return null;
@@ -8371,10 +8389,12 @@ function pkKey(e,id){
     var m=q.shift();
     if(m==null){busy=false;return}
     busy=true;
+    var host=document.getElementById('app')||document.body;
     var e=document.createElement('div');
-    e.className='toast';
+    e.className='aq-toaststrip';
     e.textContent=String(m);
-    document.body.appendChild(e);
+    host.insertBefore(e,host.firstChild);
+    try{e.scrollIntoView({block:'nearest'})}catch(x){}
     setTimeout(function(){
       try{e.remove()}catch(x){}
       busy=false;
@@ -8391,6 +8411,63 @@ function pkKey(e,id){
   window.__toastQueue=function(){return {queued:q.length,showing:busy,onScreen:document.querySelectorAll('.toast').length}};
 })();
 </script>
+<style id="aql-v135-toaststrip">
+/* the toast is a strip in the page flow, directly under the top bar, inside the same margins as the
+   cards: it cannot cover a heading, a button or a field, and it is not there when no toast is up. */
+.aq-toaststrip{margin:0 0 12px!important;background:#17171a!important;color:#fff!important;
+  border-radius:12px!important;padding:11px 14px!important;font-size:13.5px!important;line-height:1.45!important;
+  text-align:center!important;box-shadow:0 6px 18px rgba(0,0,0,.18)!important;animation:aqin .18s ease-out}
+@keyframes aqin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+html[data-theme="dark"] .aq-toaststrip{background:#0A2233!important;color:#E6EEF5!important}
+</style>
+<script id="aql-v135-scan">
+/* phone camera: EAN-13, EAN-8 and Code 128, handed to whatever field asked for it */
+async function scanCam(onCode){
+  if(!('BarcodeDetector' in window))return toast(L('المتصفح ده مش بيدعم مسح الباركود بالكاميرا','This browser cannot scan with the camera'));
+  var stream=null, box=null;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+  box=document.createElement('div');
+  box.id='aq-cam';
+  box.style.cssText='position:fixed;inset:0;z-index:130;background:#000;display:flex;align-items:center;justify-content:center';
+  var v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true;
+  v.style.cssText='width:100%;height:100%;object-fit:cover';
+  var close=document.createElement('button'); close.type='button'; close.textContent='×';
+  close.style.cssText='position:absolute;top:14px;inset-inline-end:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:44px;text-align:center';
+  var stop=false;
+  function done(){ stop=true; try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){} try{box.remove()}catch(e){} }
+  close.onclick=done;
+  box.appendChild(v); box.appendChild(close); document.body.appendChild(box);
+  v.srcObject=stream; await v.play();
+  var det=new BarcodeDetector({formats:['ean_13','ean_8','code_128']});
+  while(!stop){
+    await new Promise(function(r){setTimeout(r,200)});
+    var codes=await det.detect(v).catch(function(){return []});
+    if(codes&&codes.length){var raw=codes[0].rawValue||'';done();if(raw)onCode(raw);return}
+  }
+}
+</script>
+<style id="aql-v136-empty">
+/* an empty-state row is one message across the whole table, never a one-character column */
+#app .pof-lines td.pof-empty,#app table td.pof-empty,#app table td[colspan]{
+  white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important;
+  text-align:center!important;line-height:1.6!important;padding:18px 12px!important}
+#app .pof-lines tr:has(td.pof-empty){display:block!important}
+#app .pof-lines tr:has(td.pof-empty)>td{display:block!important;width:100%!important;max-width:none!important}
+</style>
+<style id="aql-v137-zoom">
+/* a field smaller than 16px makes iOS Safari zoom the whole page on focus, and it does not always
+   zoom back out: every field is 16px, in every screen, in both themes. */
+#app input,#app select,#app textarea,.login input,.login select,.login textarea,
+#ovl input,#ovl select,#ovl textarea,.mdl input,.mdl select,.mdl textarea,
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  font-size:16px!important}
+html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
+body{-webkit-text-size-adjust:100%!important}
+</style>
+<style id="aql-v138-zoom2">
+/* the header search box is a field too: 16px, so focusing it never zooms the page */
+#fbhq,#fbh #fbhq,#fbh .fbh-q,.fbh-q,input#fbhq{font-size:16px!important;line-height:1.35!important}
+</style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
