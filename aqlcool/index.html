@@ -3702,7 +3702,7 @@ try{secMigrate()}catch(e){}
 (function mig4(){if(S.v4)return;S.brands=S.brands||{};S.items.forEach((i,k)=>{if(!i.bc)i.bc="62210"+String(10000+k*17)});S.v4=1;LS.setItem(KEY,JSON.stringify(S))})();
 const ROLES={admin:"مدير (تحكم كامل)",warehouse:"أمين مخزن",cashier:"كاشير"};
 const ACCESS={admin:["dash","inv","tree","po","pos","ord","cust","count","sales","wk","users","set","profile"],warehouse:["dash","inv","tree","po","count","profile"],cashier:["pos","profile"]};
-let ME=(()=>{const u=SS.getItem("aqlme");return u?S.users.find(x=>x.id==u&&x.on)||null:null})();
+let ME=(()=>{let k="1";try{k=LS.getItem("aql_keep")||"1"}catch(e){}const u=(k!=="0")?(LS.getItem("aqlme")||SS.getItem("aqlme")):SS.getItem("aqlme");return u?S.users.find(x=>x.id==u&&x.on)||null:null})();
 const can=t=>ME&&ACCESS[ME.role].includes(t);
 function can2(k){return !!ME&&(ME.role=='admin'||!!(ME.perms&&ME.perms[k]))}
 function guard(k){if(can2(k))return true;toast(L('مش مسموح لك بالإجراء ده','You are not allowed to do this'));return false}function stampFlags(s){s=s||S;try{if(!s.v3)s.v3=1;if(!s.v4)s.v4=1;if(!s.v5)s.v5=1}catch(e){}}
@@ -3712,21 +3712,80 @@ const SYNC_URL="https://aqlcool-default-rtdb.europe-west1.firebasedatabase.app/a
 /* ===== v97: Firebase Auth. While FBAUTH.key is empty the app runs exactly as before. ===== */
 const FBAUTH={key:"AIzaSyB3SUNf4DFs61tVsxrOTAAZTOhoyyK4FDk",tok:"",ref:"",exp:0,uid:"",user:"",err:""};
 function authEmail(u){return String(u||"").toLowerCase().replace(/[^a-z0-9._-]/g,"")+"@aqlcool.local"}
+function authEmailOf(acc){var e=acc&&acc.email?String(acc.email).trim().toLowerCase():"";return e||authEmail(acc?acc.user:"")}
+function authErr(d){var c=(d&&d.error&&d.error.message)||"";
+ var m={EMAIL_EXISTS:["البريد ده مسجل بالفعل في Firebase","That email already has a Firebase account"],
+  EMAIL_NOT_FOUND:["مفيش حساب Firebase بالبريد ده","No Firebase account with that email"],
+  INVALID_PASSWORD:["كلمة المرور غلط","Wrong password"],
+  WEAK_PASSWORD:["كلمة المرور ضعيفة، 6 حروف على الأقل","Password too weak, 6 characters minimum"],
+  INVALID_EMAIL:["البريد مش صحيح","That email is not valid"],
+  MISSING_PASSWORD:["اكتب كلمة المرور","Enter a password"],
+  OPERATION_NOT_ALLOWED:["تسجيل الدخول بالبريد مقفول في إعدادات Firebase","Email sign-in is switched off in the Firebase project"],
+  TOO_MANY_ATTEMPTS_TRY_LATER:["محاولات كتير، جرب بعد شوية","Too many attempts, try again later"],
+  API_KEY_INVALID:["مفتاح Firebase مرفوض","The Firebase key was rejected"],
+  PERMISSION_DENIED:["Firebase رفض العملية","Firebase refused the operation"]};
+ var x=m[c]||[c||"فشل الاتصال بـ Firebase",c||"The Firebase call failed"];
+ return L(x[0],x[1])}
+function authCreate(email,pass){
+ if(!FBAUTH.key)return Promise.resolve({ok:false,msg:L("Firebase مش مضبوط","Firebase is not configured")});
+ var keep={tok:FBAUTH.tok,ref:FBAUTH.ref,exp:FBAUTH.exp,uid:FBAUTH.uid,user:FBAUTH.user};
+ var restore=function(){FBAUTH.tok=keep.tok;FBAUTH.ref=keep.ref;FBAUTH.exp=keep.exp;FBAUTH.uid=keep.uid;FBAUTH.user=keep.user;try{authSave()}catch(e){}};
+ return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+FBAUTH.key,
+  {method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({email:String(email||"").trim().toLowerCase(),password:String(pass||""),returnSecureToken:true})})
+  .then(function(r){return r.json()})
+  .then(function(d){restore();
+   if(d&&d.localId)return {ok:true,uid:d.localId};
+   return {ok:false,code:(d&&d.error&&d.error.message)||"",msg:authErr(d)}})
+  .catch(function(){restore();return {ok:false,code:"NETWORK",msg:L("الشبكة قطعت العملية، الحساب مااتعملش","Network failed, the account was not created")}})}
+function authReset(email){
+ if(!FBAUTH.key)return Promise.resolve({ok:false,msg:L("Firebase مش مضبوط","Firebase is not configured")});
+ return fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key="+FBAUTH.key,
+  {method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({requestType:"PASSWORD_RESET",email:String(email||"").trim().toLowerCase()})})
+  .then(function(r){return r.json()})
+  .then(function(d){if(d&&d.email)return {ok:true,email:d.email};return {ok:false,code:(d&&d.error&&d.error.message)||"",msg:authErr(d)}})
+  .catch(function(){return {ok:false,code:"NETWORK",msg:L("الشبكة قطعت الطلب، مفيش بريد اتبعت","Network failed, no mail was sent")}})}
+function pwEye(id){var f=document.getElementById(id),b=document.getElementById(id+"_eye");if(!f)return;
+ var show=f.type==="password";f.type=show?"text":"password";if(b){b.textContent=show?"\\u{1F648}":"\\u{1F441}";b.setAttribute("aria-label",show?"إخفاء":"إظهار")}}
+function forgotPw(){
+ var typed=($("#lu")?$("#lu").value.trim():"");
+ if(!typed)return toast(L("اكتب اسم المستخدم أو البريد في الخانة الأول","Type the username or email in the field first"));
+ var acc=(S.users||[]).find(function(x){return x.user==typed||(x.email&&String(x.email).toLowerCase()==typed.toLowerCase())});
+ var em=acc&&acc.email?String(acc.email).trim().toLowerCase():"";
+ if(!acc){toast(L("مفيش حساب بالاسم ده","No account with that username"));return}
+ if(!em){toast(L("الحساب ده لسه ملوش بريد إلكتروني، أضف بريد من شاشة المستخدمين الأول","This account has no email yet, add one from the users screen first"));return}
+ authReset(em).then(function(r){
+  if(r.ok)return toast(L("بعتنالك رابط إعادة تعيين كلمة المرور على "+r.email,"A password reset link was sent to "+r.email));
+  toast(L("مااتبعش البريد: "+r.msg,"No mail was sent: "+r.msg));
+ })}
+
 function authSave(){try{LS.setItem("aql_auth",JSON.stringify({tok:FBAUTH.tok,ref:FBAUTH.ref,exp:FBAUTH.exp,uid:FBAUTH.uid,user:FBAUTH.user}))}catch(e){}}
 function authLoad(){try{var o=JSON.parse(LS.getItem("aql_auth")||"null");if(o&&o.tok){FBAUTH.tok=o.tok;FBAUTH.ref=o.ref||"";FBAUTH.exp=o.exp||0;FBAUTH.uid=o.uid||"";FBAUTH.user=o.user||""}}catch(e){}}
 function syncU(p){var u=SYNC_URL+p;if(!FBAUTH.tok)return u;return u+(u.indexOf("?")>=0?"&":"?")+"auth="+encodeURIComponent(FBAUTH.tok)}
 function authSignIn(user,pass){
   if(!FBAUTH.key)return Promise.resolve(true);
-  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FBAUTH.key,
-    {method:"POST",headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({email:authEmail(user),password:String(pass||""),returnSecureToken:true})})
-   .then(function(r){return r.json()})
-   .then(function(d){
-     if(!d||!d.idToken){FBAUTH.err=(d&&d.error&&d.error.message)||"sign-in failed";return false}
-     FBAUTH.tok=d.idToken;FBAUTH.ref=d.refreshToken||"";FBAUTH.uid=d.localId||"";FBAUTH.user=user;
-     FBAUTH.exp=Date.now()+((+d.expiresIn||3600)*1000)-120000;
-     authSave();return true;
-   }).catch(function(e){FBAUTH.err="network";return false});
+  var q=String(user||"").trim();
+  var acc=(S.users||[]).find(function(x){return x.user==q||(x.email&&String(x.email).toLowerCase()==q.toLowerCase())});
+  var tries=[];if(acc&&acc.email)tries.push(String(acc.email).toLowerCase());
+  var syn=authEmail(acc?acc.user:q);if(tries.indexOf(syn)<0)tries.push(syn);
+  var i=0;
+  function step(){
+    if(i>=tries.length){if(!FBAUTH.err)FBAUTH.err="INVALID_PASSWORD";return Promise.resolve(false)}
+    var em=tries[i++];
+    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FBAUTH.key,
+      {method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({email:em,password:String(pass||""),returnSecureToken:true})})
+     .then(function(r){return r.json()})
+     .then(function(d){
+       if(!d||!d.idToken){FBAUTH.err=(d&&d.error&&d.error.message)||"sign-in failed";return step()}
+       FBAUTH.tok=d.idToken;FBAUTH.ref=d.refreshToken||"";FBAUTH.uid=d.localId||"";
+       FBAUTH.user=(acc&&acc.user)||q;
+       FBAUTH.exp=Date.now()+((+d.expiresIn||3600)*1000)-120000;
+       FBAUTH.err="";authSave();return true;
+     }).catch(function(){FBAUTH.err="NETWORK";return false});
+  }
+  return step();
 }
 function authRefresh(){
   if(!FBAUTH.key||!FBAUTH.ref)return Promise.resolve(false);
@@ -4156,9 +4215,10 @@ profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="gri
 <div class="row"><label style="flex:1">التليفون<input value="${q(m.phone)}" onchange="setMe('phone',this.value)"></label><label style="flex:1">اسم المستخدم<input value="${q(m.user)}" disabled></label></div>
 <label>ملاحظات<textarea rows="3" style="width:100%" onchange="setMe('note',this.value)">${m.note||""}</textarea></label><p class="note">أي تعديل بيتحفظ تلقائي. الصلاحية: ${ROLES[m.role]}</p></div>
 <div class="card"><h3>تغيير كلمة المرور</h3><input id="pw0" type="password" placeholder="كلمة المرور الحالية" style="width:100%;margin:5px 0"><input id="pw1" type="password" placeholder="كلمة المرور الجديدة" style="width:100%;margin:5px 0"><input id="pw2" type="password" placeholder="تأكيد كلمة المرور" style="width:100%;margin:5px 0"><button class="b" onclick="chPw()">حفظ كلمة المرور</button></div></div>`},
-login(){return `<div class="login"><div class="card"><div class="logo">${window.aqShopLogo()?`<img src="${window.aqShopLogo()}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="off"><input id="lp" type="password" placeholder="كلمة المرور" onkeydown="if(event.key=='Enter')login()"><button class="b" style="width:100%" onclick="login()">دخول</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
-users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
-<div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div><div class="row"><input id="np" type="password" placeholder="كلمة المرور"><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
+login(){return `<div class="login"><div class="card"><div class="logo">${window.aqShopLogo()?`<img src="${window.aqShopLogo()}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="username" value="${(function(){try{return LS.getItem("aql_last")||""}catch(e){return ""}})()}"><div class="pww"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><button type="button" class="pwe" id="lp_eye" onclick="pwEye('lp')" title="إظهار كلمة المرور">\u{1F441}</button></div><label class="kme"><input type="checkbox" id="lk" ${(function(){try{return LS.getItem("aql_keep")==="0"?"":"checked"}catch(e){return "checked"}})()}> <span>فضلني داخل على الجهاز ده</span></label><button class="b" style="width:100%" onclick="login()">دخول</button><button type="button" class="lnk" onclick="forgotPw()">نسيت كلمة المرور؟</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
+users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table><tr><th>الاسم</th><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th><th></th></tr>${S.users.map(u=>`<tr><td>${u.name}</td><td>${u.user}</td><td>${u.email||"<span class=\"note\">—</span>"}</td><td><span class="rl">${ROLES[u.role]}</span></td><td><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
+<div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div>
+<div class="row"><input id="ne" type="email" placeholder="البريد الإلكتروني (للدخول واستعادة كلمة المرور)" autocomplete="off"></div><div class="row"><div class="pww"><input id="np" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button type="button" class="pwe" id="np_eye" onclick="pwEye('np')" title="إظهار كلمة المرور">\u{1F441}</button></div><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
 dash(){const val=S.items.reduce((a,i)=>a+stockVal(i),0),units=S.items.reduce((a,i)=>a+stock(i),0);
  const mon=S.sales.filter(s=>s.t>Date.now()-30*DAY),rev=mon.reduce((a,s)=>a+s.price*s.qty,0),prof=mon.reduce((a,s)=>a+(s.price-by(s.sku).cost)*s.qty,0);
@@ -4778,33 +4838,58 @@ async function delWk(id){
 // ---------- Actions ----------
 function login(){
   const uu=$("#lu").value.trim(),pp=$("#lp").value;
+  const keep=!$("#lk")||$("#lk").checked;
+  try{LS.setItem("aql_last",uu);LS.setItem("aql_keep",keep?"1":"0")}catch(e){}
+  function signed(u2){
+    ME=u2;
+    try{LS.removeItem("aqlme");SS.removeItem("aqlme")}catch(e){}
+    if(keep){try{LS.setItem("aqlme",u2.id)}catch(e){}}
+    try{SS.setItem("aqlme",u2.id)}catch(e){}
+    nav();go(ACCESS[u2.role][0]);
+  }
+  function byUser(v){return (S.users||[]).find(x=>x.user==v||(x.email&&String(x.email).toLowerCase()==String(v).toLowerCase()))}
   if(FBAUTH.key){
     authSignIn(uu,pp).then(function(ok){
-      if(!ok){toast("بيانات الدخول غير صحيحة");return}
+      if(!ok){toast(L("بيانات الدخول غير صحيحة","Wrong username or password"));return}
       return fetch(syncU("/doc2.json")).then(function(r){return r.ok?r.json():null}).then(function(d){
         if(d&&d.rev&&d.data){try{syncApply(d)}catch(e){}}
-        const u2=S.users.find(x=>x.user==uu);
-        if(!u2){toast("الحساب مش موجود في بيانات المتجر");return}
-        if(!u2.on){toast("الحساب موقوف");return}
-        ME=u2;SS.setItem("aqlme",u2.id);
+        const u2=byUser(uu);
+        if(!u2){toast(L("الحساب مش موجود في بيانات المتجر","That account is not in the store data"));return}
+        if(!u2.on){toast(L("الحساب موقوف","This account is disabled"));return}
         if(!SYNC.on){try{syncBoot()}catch(e){}}
-        nav();go(ACCESS[u2.role][0]);
+        signed(u2);
       }).catch(function(){
-        const u3=S.users.find(x=>x.user==uu);
-        if(u3&&u3.on){ME=u3;SS.setItem("aqlme",u3.id);nav();go(ACCESS[u3.role][0]);return}
-        toast("تعذر قراءة بيانات المتجر");
+        const u3=byUser(uu);
+        if(u3&&u3.on){signed(u3);return}
+        toast(L("تعذر قراءة بيانات المتجر","Could not read the store data"));
       });
-    }).catch(function(){toast("بيانات الدخول غير صحيحة")});
+    }).catch(function(){toast(L("بيانات الدخول غير صحيحة","Wrong username or password"))});
     return;
   }
   const u=S.users.find(x=>x.user==uu&&x.pass==pp);
-  if(!u)return toast("بيانات الدخول غير صحيحة");
-  if(!u.on)return toast("الحساب موقوف");
-  ME=u;SS.setItem("aqlme",u.id);
-  nav();go(ACCESS[u.role][0]);
+  if(!u)return toast(L("بيانات الدخول غير صحيحة","Wrong username or password"));
+  if(!u.on)return toast(L("الحساب موقوف","This account is disabled"));
+  signed(u);
 }
-function logout(){ME=null;SS.removeItem("aqlme");nav();render()}
-function addUser(){if(!ME||ME.role!='admin')return toast(L('المستخدمون للمدير بس','Users are manager-only'));const n=$("#nn").value.trim(),u=$("#nu").value.trim(),p=$("#np").value;if(!n||!u||p.length<4)return toast("املأ الاسم واسم المستخدم وكلمة مرور 4 أحرف على الأقل");if(S.users.some(x=>x.user==u))return toast("اسم المستخدم موجود");S.users.push({id:++S.seq,name:n,user:u,pass:p,role:$("#nr").value,perms:Object.assign({},PRESETS[$("#nr").value]||{}),on:true,ut:Date.now()});save();toast("تم إنشاء الحساب");render()}
+function logout(){ME=null;try{SS.removeItem("aqlme");LS.removeItem("aqlme")}catch(e){}nav();render()}
+function addUser(){
+ if(!ME||ME.role!='admin')return toast(L('المستخدمون للمدير بس','Users are manager-only'));
+ const n=$("#nn").value.trim(),u=$("#nu").value.trim(),e=($("#ne")?$("#ne").value.trim().toLowerCase():""),p=$("#np").value;
+ if(!n||!u||!e)return toast(L('املأ الاسم واسم المستخدم والبريد','Fill the name, username and email'));
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return toast(L('البريد مش صحيح','That email is not valid'));
+ if(p.length<6)return toast(L('كلمة المرور 6 حروف على الأقل','The password needs 6 characters at least'));
+ if(S.users.some(x=>x.user==u))return toast(L('اسم المستخدم موجود','That username is taken'));
+ if(S.users.some(x=>x.email&&String(x.email).toLowerCase()==e))return toast(L('البريد ده مستخدم لحساب تاني','That email already belongs to another account'));
+ const btn=(window.event&&window.event.target)||null;if(btn)btn.disabled=true;
+ authCreate(e,p).then(function(r){
+   if(btn)btn.disabled=false;
+   if(!r.ok){toast(L('الحساب مااتعملش: '+r.msg,'Account not created: '+r.msg));return}
+   S.users.push({id:++S.seq,name:n,user:u,email:e,uid:r.uid||'',pass:p,role:$("#nr").value,perms:Object.assign({},PRESETS[$("#nr").value]||{}),on:true,ut:Date.now()});
+   save();
+   render();
+   toast(L('تم إنشاء الحساب في Firebase وفي النظام','Account created in Firebase and in the app'));
+ });
+}
 function togUser(id){if(!ME||ME.role!='admin')return toast(L('المستخدمون للمدير بس','Users are manager-only'));const u=S.users.find(x=>x.id==id);u.on=!u.on;u.ut=Date.now();save();render()}
 /* v105: fix a user's name or role after the account exists */
 function editUser(id){
@@ -8508,6 +8593,16 @@ body{-webkit-text-size-adjust:100%!important}
    display:flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important}
  #app .pof-lines td.t-i{padding-inline-end:50px!important}
 }
+</style>
+<style id="aql-v148-auth">
+.pww{position:relative;display:block;width:100%}
+.pww>input{width:100%!important;box-sizing:border-box!important;padding-inline-end:46px!important}
+.pww .pwe{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;
+ border:0;background:transparent;font-size:17px;line-height:1;cursor:pointer;padding:0;color:#6e6e73}
+.kme{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:13px;color:#3a3a3c;cursor:pointer}
+.kme input{width:18px!important;height:18px!important;min-width:18px;margin:0!important;flex:0 0 18px;accent-color:#123449}
+.lnk{display:block;width:100%;background:none;border:0;color:#0a66c2;font-size:13px;padding:10px 0 0;cursor:pointer;text-align:center}
+@media (max-width:900px){.pww .pwe{width:40px;height:40px;font-size:18px}}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
