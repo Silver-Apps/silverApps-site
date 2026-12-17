@@ -9388,4 +9388,32 @@ html[data-theme="dark"] #aqbg{background:
  var f=window.aqOpenNotifs;
  if(typeof f==="function"){window.aqOpenNotifs=function(){closePlus();return f.apply(null,arguments)}}
 })();
-</script></html>
+</script><style id="aql-v198-grid">
+/* ===== v198: one grid. Equal tracks that can actually shrink, one gap for both axes,
+   and one vertical rhythm between the dashboard blocks. ===== */
+/* 1fr has an automatic min-content floor, so a wide number in one tile widens its column
+   and the row goes uneven. minmax(0,1fr) removes the floor, and min-width:0 lets the tile
+   content shrink inside it. */
+#app .grid{column-gap:14px!important;row-gap:14px!important;align-items:start!important}
+#app .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (min-width:768px){#app .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+#app .grid>.card,#app .grid.g4>.card{min-width:0!important;width:100%!important;max-width:none!important}
+#app .card.kpi,#app .grid>.card.kpi{min-width:0!important}
+#app .card.kpi b,#app .card.kpi .v{overflow-wrap:anywhere}
+/* one vertical rhythm between the top-level dashboard blocks */
+#app>.card,#app>.grid,#app>.ft,#app>.row{margin-top:0!important;margin-bottom:14px!important}
+#app>:last-child{margin-bottom:0!important}
+#app .grid>*{margin-top:0!important;margin-bottom:0!important}
+</style><style id="aql-v199-grid2">
+/* ===== v199: one grid value, applied with selectors strong enough to beat the phone rules =====
+   The uneven row/column spacing came from a per-tile margin stacking on top of the grid gap, and
+   the uneven tile widths from a nowrap number setting a min-content floor on a 1fr track. */
+#app .grid,#app .grid.g2,#app .grid.g3,#app .grid.g4{gap:12px!important;column-gap:12px!important;row-gap:12px!important}
+#app .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (min-width:768px){#app .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+#app .grid>*,#app .grid.g4>*,#app .grid.g4>.card,#app .grid.g4>.card.kpi,#app .grid>.card{margin:0!important;min-width:0!important}
+#app .grid.g4>.card.kpi{width:100%!important}
+#app .grid.g4>.card.kpi b{white-space:normal!important;overflow-wrap:anywhere!important}
+#app>.card,#app>.grid,#app>.ft,#app>.row{margin-top:0!important;margin-bottom:12px!important}
+#app>:last-child{margin-bottom:0!important}
+</style></html>
