@@ -4207,6 +4207,19 @@ function go(t){if(!can(t))t=ACCESS[ME.role][0];tab=t;nav();render()}
 function barMark(t){try{var bs=document.querySelectorAll("#aqlbar button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("on",bs[i].getAttribute("data-tab")===t)}}catch(e){}}
 function homeTap(){try{if(!ME)return;go("dash");barMark(tab);try{window.scrollTo(0,0)}catch(e){}}catch(e){}}
 function headerTap(){try{if(!ME)return;var t=can("set")?"set":(can("profile")?"profile":null);if(!t)return;go(t);try{var bs=document.querySelectorAll("#aqlbar button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("on",bs[i].getAttribute("data-tab")===t)}}catch(e){}try{window.scrollTo(0,0)}catch(e){}}catch(e){}}
+/* v158: whatever the stylesheet says, a control you can press is never under 40px on a phone.
+   Some rules in the app set min-height with !important and win by specificity, so this
+   sets it inline with !important after each render. */
+function tapFix(){
+  try{
+    if(window.innerWidth>900)return;
+    document.querySelectorAll('#app button,#app .b,#app select').forEach(function(e){
+      var r=e.getBoundingClientRect(); if(!r.height)return;
+      if(r.height<40){e.style.setProperty('min-height','40px','important');e.style.setProperty('height','auto','important')}
+      if(r.width<40){e.style.setProperty('min-width','40px','important')}
+    });
+  }catch(e){}
+}
 function render(){if(!ME){$("#who").innerHTML="";const _a=$("#app");_a.className="islogin";_a.innerHTML=V.login();return}$("#app").className="";$("#who").innerHTML=`<span>${ME.name}${[ROLES[ME.role],trStr(ROLES[ME.role])].indexOf(ME.name)>=0?'':` <span class="rl">${ROLES[ME.role]}</span>`}</span>${avMenu()}`;$("#clock").textContent=new Date().toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"});const a=$("#app");a.style.animation="none";a.offsetWidth;a.style.animation="";a.innerHTML=`<div class="ft"><b>${TABS.find(x=>x[0]==tab)[1]}</b><small>${AXN[tab]}</small></div>`+V[tab]()}
 const brands=()=>[...new Set(S.items.map(i=>i.brand))];
 const V={
@@ -4257,7 +4270,9 @@ const dstr=t=>t?new Date(t).toLocaleDateString(LOC()):"-",iso=t=>t?new Date(t).t
 const pdt=v=>v?new Date(v+"T12:00:00").getTime():0;
 const poLineG=l=>(l.uc&&l.uc.length)?l.uc.reduce((a,x)=>a+(+x||0),0):(+l.q||0)*(+l.c||0);
 const poLineNet=l=>{const g=poLineG(l);const dv=Math.max(0,+l.dv||0);const d=l.dm=='p'?g*Math.min(100,dv)/100:Math.min(g,dv);return Math.max(0,g-d)};
-const poTot=p=>{const g=p.lines.reduce((a,l)=>a+poLineG(l),0);const net=p.lines.reduce((a,l)=>a+poLineNet(l),0);const pct=g*Math.min(100,Math.max(0,+p.discPct||0))/100;const d=Math.max(0,+p.disc||0),cd=Math.max(0,+p.cashDisc||0);return {q:p.lines.reduce((a,l)=>a+l.q,0),r:p.lines.reduce((a,l)=>a+l.r,0),g:g,ld:g-net,pct:pct,d:d,cd:cd,v:Math.max(0,net-pct-d-cd)}};
+const poTot=p=>{const g=p.lines.reduce((a,l)=>a+poLineG(l),0);const net=p.lines.reduce((a,l)=>a+poLineNet(l),0);const pct=g*Math.min(100,Math.max(0,+p.discPct||0))/100;const d=Math.max(0,+p.disc||0),cd=Math.max(0,+p.cashDisc||0);return {q:p.lines.reduce((a,l)=>a+l.q,0),r:p.lines.reduce((a,l)=>a+l.r,0),g:g,ld:g-net,pct:pct,d:d,cd:cd,v:Math.max(0,net-pct-d-cd)}
+ try{tapFix()}catch(e){}
+};
 function poLab(p){const t=poTot(p);if(p.status=="canceled")return["ملغي","r"];if(p.status=="received")return["تم الاستلام","g"];return[t.r?"مفتوح - استلام جزئي":"مفتوح - لم يُستلم",""]}
 const ordPaid=o=>o.pays.reduce((a,p)=>a+p.amt,0),ordTotal=o=>o.lines.reduce((a,l)=>a+l.q*l.price,0)-(o.disc||0);
 function sheetHtml(o){const paid=ordPaid(o),tot=ordTotal(o);const c=S.cfg;return `<div class="sheet">${pwm()}<div style="text-align:center">${window.aqShopLogoP()?`<img src="${c.logo||window.AQLOGO}" style="height:60px;max-width:180px;object-fit:contain">`:""}</div><h2>${c.shopName||"Hi-Tech"}</h2><p style="text-align:center;margin:0">${c.shopAddr||""} · ${c.shopPhone||""}</p><h3 style="text-align:center">أمر بيع / عقد طلب عميل</h3>
@@ -8695,6 +8710,20 @@ header #hmark img{width:26px!important;height:26px!important;min-width:26px!impo
  object-fit:contain!important;display:block!important}
 header #hmark:empty{visibility:hidden!important}
 header .fbh-in,header .lr{min-height:34px!important}
+</style>
+<style id="aql-v154-tap">
+/* one tap-target rule for the phone: nothing you can press is under 40px */
+@media (max-width:900px){
+ html body #app button,html body #app .b,html body #app .b.s,html body #app .b.s.sm,html body #app .b.sm,
+ html body #app select,html body #app input[type=button],html body #app input[type=submit],html body #app a.b{ html body #app td button,html body #app td .b,html body #app td .b.s.sm{min-height:40px!important;height:40px!important;min-width:40px!important}
+   min-height:40px!important;height:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+ #app button.b.s.sm,#app button.b.sm,#app .b.sm{min-height:40px!important;padding-top:0!important;padding-bottom:0!important}
+ #app button:not(.lnk){min-width:40px}
+ #app input[type=checkbox]{width:22px!important;height:22px!important;min-width:22px!important}
+ #app label:has(> input[type=checkbox]),#app .kme{min-height:40px!important;display:flex!important;align-items:center!important}
+ #app td .b.s.sm,#app th .b.s.sm{margin-block:2px}
+ #app .sw,#app .tog,#app [role=switch]{min-width:44px!important;min-height:28px!important}
+}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
