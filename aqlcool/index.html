@@ -7960,6 +7960,56 @@ html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
   setTimeout(arm,2000);
 })();
 </script>
+<style id="aql-v118-kpi">
+/* one grid for the four stat cards: equal columns, one gap both ways, equal heights */
+#app .grid.g4{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:1fr!important;
+  gap:12px!important;
+  align-items:stretch!important}
+@media (min-width:900px){
+  #app .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+#app .grid.g4>.card.kpi{
+  display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+  align-items:stretch!important;text-align:start!important;
+  height:100%!important;min-height:92px!important;
+  margin:0!important;padding:14px!important;box-sizing:border-box!important;
+  border-radius:14px!important}
+#app .grid.g4>.card.kpi>span{
+  order:1!important;display:block!important;margin:0 0 6px!important;
+  font-size:11.5px!important;line-height:1.3!important;font-weight:500!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important}
+#app .grid.g4>.card.kpi>b{
+  order:2!important;display:block!important;margin:0!important;
+  font-size:clamp(17px,4.4vw,24px)!important;line-height:1.2!important;font-weight:700!important;
+  font-variant-numeric:tabular-nums!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important}
+</style>
+<script id="aql-v118-kpi-js">(function(){
+  function fit(){
+    try{
+      var ns=document.querySelectorAll('#app .grid.g4 > .card.kpi > b');
+      if(!ns.length)return;
+      for(var i=0;i<ns.length;i++)ns[i].style.removeProperty('font-size');
+      var base=parseFloat(getComputedStyle(ns[0]).fontSize)||20, size=base, guard=0;
+      function over(){for(var i=0;i<ns.length;i++){if(ns[i].scrollWidth>ns[i].clientWidth+1)return true}return false}
+      while(over() && size>base*0.55 && guard<8){
+        size=size*0.9;
+        for(var i=0;i<ns.length;i++)ns[i].style.setProperty('font-size',size.toFixed(1)+'px','important');
+        guard++;
+      }
+      for(var i=0;i<ns.length;i++){
+        if(ns[i].scrollWidth>ns[i].clientWidth+1){ns[i].style.setProperty('white-space','normal','important');ns[i].style.setProperty('overflow-wrap','anywhere','important')}
+        else{ns[i].style.removeProperty('white-space');ns[i].style.removeProperty('overflow-wrap')}
+      }
+    }catch(e){}
+  }
+  window.aqFitKpi=fit;
+  setInterval(fit,900);
+  try{fit()}catch(e){}
+})();</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
