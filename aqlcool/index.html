@@ -7372,7 +7372,7 @@ html[data-theme="dark"] #app .card .row:has(>label input[type=checkbox])>label>i
   #app .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
 }
 /* ---- 3) no bottom bar for a signed-out user ---- */
-body.aq-noauth #aqlbar{display:none!important}
+body.aq-noauth #aqlbar,body:has(#app.islogin) #aqlbar{display:none!important}
   /* phone pill: his reference, 16 Dec. solid card surface, hairline, soft shadow, no blur */
   #aqlbar{position:fixed!important;left:16px!important;right:16px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;z-index:30!important;
     display:flex!important;align-items:center!important;justify-content:space-between!important;gap:0!important;
@@ -7526,9 +7526,11 @@ body.aq-noauth #aqlbar{display:none!important}
     try{
       var cb=document.querySelectorAll('#app .card .row input[type=checkbox]');
       for(var i=0;i<cb.length;i++){var r=cb[i].closest('.row');if(r&&!r.classList.contains('aq-rowc'))r.classList.add('aq-rowc')}
-      var out=true;try{out=!(typeof me==='function'?me():window.ME)}catch(e){}
+      var ap=document.getElementById('app');
+      var out=!!(ap&&ap.classList.contains('islogin'));
       document.body.classList.toggle('aq-noauth',out);
-      var bar=document.getElementById('aqlbar');if(bar)bar.style.display=out?'none':'';
+      var bar=document.getElementById('aqlbar');
+      if(bar){if(out){bar.style.setProperty('display','none','important')}else{bar.style.removeProperty('display')}}
       if(window.aqRepaintLogos)window.aqRepaintLogos();
     }catch(e){}
   }
