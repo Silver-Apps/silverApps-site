@@ -4177,7 +4177,7 @@ count(){const c=S.counts.find(x=>x.id==cntId)||null;
  <div class="bar"><i style="width:${tot?done/tot*100:0}%"></i></div><p class="note">تم مسح ${done} من ${tot} وحدة</p>
  <table><tr><th>الموديل</th><th>على السيستم</th><th>الفعلي</th><th>الفرق</th></tr>${c.lines.map(l=>{const d=l.scanned.length-l.sys;const i=by(l.sku);return`<tr><td>${i.brand} ${i.cap} <span class="note">${l.sku}</span></td><td>${l.sys}</td><td>${l.scanned.length}</td><td>${d==0?'<span class="tag g">مطابق</span>':'<span class="tag r">'+d+'</span>'}</td></tr>`}).join("")}</table>
  ${c.status=="open"?`<p><button class="b ok" onclick="approve('${c.id}')">اعتماد الجرد وتسوية الفروق</button></p>`:"<p class=note>تم اعتماد هذا الجرد.</p>"}</div>`+hist},
-sales(){const g={};S.sales.forEach(s=>{const k=s.inv||"-";const v=g[k]||(g[k]={no:k,t:s.t,cust:s.cust,type:s.type,pay:s.pay||"نقدي",n:0,tot:0});v.n++;v.tot+=+s.price||0;if(s.t<v.t)v.t=s.t});const L2=Object.values(g).sort((a,b)=>b.t-a.t).slice(0,30);return `<div class="card"><h3>الفواتير</h3>${L2.length?`<table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr>${L2.map(v=>`<tr><td class="rec">${v.no}</td><td>${new Date(v.t).toLocaleDateString(LOC())}</td><td>${v.cust||"-"}</td><td class="n">${v.n}</td><td class="n">${f(v.tot)}</td><td class="n"><button class="b s sm" onclick="printSale('${v.no}')">فاتورة</button></td></tr>`).join("")}</table>`:"<p class=\"note\">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>"}</div><div class="card" style="margin-top:16px"><h3>سجل المبيعات (آخر 30 يوم)</h3><table><tr><th>التاريخ</th><th>الموديل</th><th>النوع</th><th>السعر</th></tr>${S.sales.slice().sort((a,b)=>b.t-a.t).slice(0,40).map(s=>{const i=by(s.sku);return`<tr><td>${new Date(s.t).toLocaleDateString(LOC())}</td><td>${i.brand} ${i.cap}</td><td>${s.type}</td><td>${f(s.price)}</td></tr>`}).join("")}</table></div>`},
+sales(){const g={};S.sales.forEach(s=>{const k=s.inv||"-";const v=g[k]||(g[k]={no:k,t:s.t,cust:s.cust,type:s.type,pay:s.pay||"نقدي",n:0,tot:0});v.n++;v.tot+=+s.price||0;if(s.t<v.t)v.t=s.t});const L2=Object.values(g).sort((a,b)=>b.t-a.t).slice(0,30);return `<div class="card"><h3>الفواتير</h3>${L2.length?`<table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr>${L2.map(v=>`<tr><td class="rec">${v.no}</td><td>${new Date(v.t).toLocaleDateString(LOC())}</td><td>${v.cust||"-"}</td><td class="n">${v.n}</td><td class="n">${f(v.tot)}</td><td class="n"><button class="b s sm" onclick="printSale('${v.no}')">فاتورة</button></td></tr>`).join("")}</table>`:"<p class=\"note\">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>"}</div><div class="card" style="margin-top:16px"><h3>سجل المبيعات (آخر 30 يوم)</h3>${S.sales.length?'':'<p class="note">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>'}<table style="${S.sales.length?'':'display:none'}"><tr><th>التاريخ</th><th>الموديل</th><th>النوع</th><th>السعر</th></tr>${S.sales.slice().sort((a,b)=>b.t-a.t).slice(0,40).map(s=>{const i=by(s.sku);return`<tr><td>${new Date(s.t).toLocaleDateString(LOC())}</td><td>${i.brand} ${i.cap}</td><td>${s.type}</td><td>${f(s.price)}</td></tr>`}).join("")}</table></div>`},
 set(){const D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
  return profileCard()+`<div class="card" style="margin-top:16px"><h3>إعدادات الجرد</h3><div class="row"><label><input type="checkbox" ${S.cfg.auto?"checked":""} onchange="S.cfg.auto=this.checked;save()"> جرد أسبوعي تلقائي</label><select onchange="S.cfg.day=+this.value;save()">${D.map((d,k)=>`<option value=${k} ${k==S.cfg.day?"selected":""}>${d}</option>`).join("")}</select><label>الساعة <input type="number" min=0 max=23 value="${S.cfg.hour}" style="width:70px" onchange="S.cfg.hour=+this.value;save()"></label></div></div>`+`<div class="card" style="margin-top:16px"><h3>${L('المزامنة والنسخ الاحتياطي','Sync and backup')}</h3><p class="note" id="syncstat">${syncLabel()}</p><div class="row"><button class="b s" onclick="dataExport()">${L('تصدير نسخة من البيانات','Export a copy of the data')}</button><label class="bk s">${L('استيراد نسخة','Import a copy')}<input id="impf" type="file" accept=".json,application/json" style="display:none" onchange="dataImport()"></label></div><div class="row" style="margin-top:8px"><button class="b s" onclick="syncPushNow()">${L('ارفع من الجهاز ده','Push from this device')}</button><button class="b s" onclick="syncPullNow()">${L('نزّل من السحابة','Pull from the cloud')}</button></div><p class="note">${L('التصدير بياخد ملف واحد فيه كل حاجة، والاستيراد بيرجّع النسخة دي على أي جهاز. المزامنة لو مفعّلة بتخلي الأجهزة تتشارك نفس البيانات أوتوماتيك.','Export writes one file with everything, import restores that copy on any device. When sync is on, the devices share the same data automatically.')}</p></div>`+
  `<div class="card" style="margin-top:16px;border-color:#efc9c9"><h3>${L('تفريغ كل البيانات','Empty all data')}</h3><p class="note">${L('بيمسح الشجرة كلها: الأقسام والبراندات والموديلات والأصناف، وكمان المبيعات والعملاء وطلبات العملاء والحركات وأوامر الشراء والجرد والسلف والشات والتنبيهات. المستخدمين التلاتة وبيانات المحل واللوجو بيفضلوا زي ما هما.','Clears the whole tree: sections, brands, models and items. Also sales, customers, customer orders, movements, purchase orders, counts, advances, chat and notifications. The three users, the shop profile and the logo stay. It takes a full copy to the cloud and to this device first, and the empty itself cannot be undone.')}</p><p><button class="b s delbtn" onclick="emptySystem()">${L('تفريغ كل البيانات','Empty all data')}</button></p></div>`}};
@@ -7285,7 +7285,7 @@ html[data-theme="dark"] #aqlmore .am-all button:active{background:#123449!import
       if(!t) continue;
       if(!t.getAttribute('data-ch')){
         t.setAttribute('data-ch','1'); t.setAttribute('role','button'); t.setAttribute('tabindex','0');
-        var c=document.createElement('span'); c.className='am-ch'; c.textContent='‹'; t.appendChild(c);
+        var c=document.createElement('span'); c.className='am-ch'; c.setAttribute('aria-hidden','true'); c.innerHTML='<svg viewBox="0 0 14 14" width="13" height="13" focusable="false"><path d="M3.4 5.4 7 9l3.6-3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>'; t.appendChild(c);
       }
       if(t&&!sc.classList.contains('am-open')) sc.classList.add('am-closed');
     }
@@ -7398,6 +7398,26 @@ html[data-theme="dark"] #aqlmore .am-c{color:#7C93A6!important}
 html[data-theme="dark"] #aqlmore #aqlmorex{background:#173D55!important;color:#E6EEF5!important;border-color:#173D55!important}
 html[data-theme="dark"] #aqlmore #phlangrow{background:#173D55!important;color:#E6EEF5!important;border-color:#173D55!important}
 html[data-theme="dark"] #aqlmore [data-aqsign="1"]{color:#9CC8E8!important}
+/* collapsed groups read as card rows with a disclosure chevron, drawn in CSS so regrouping cannot drop it */
+#aqlmore .am-t .am-ch{display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  margin-inline-start:auto!important;color:#9a9aa0!important;line-height:0!important;transform:none!important;transition:none!important}
+#aqlmore .am-sec.am-open>.am-t .am-ch{transform:rotate(180deg)!important}
+html[data-theme="dark"] #aqlmore .am-t .am-ch{color:#A7BECD!important}
+#aqlmore .am-sec{margin-top:10px!important}
+#aqlmore .am-sec.am-closed>.am-t{display:flex!important;align-items:center!important;gap:8px!important;min-height:52px!important;
+  padding:0 14px!important;background:#FFFFFF!important;border:1px solid rgba(0,0,0,.06)!important;border-radius:14px!important;
+  font-size:13.5px!important;font-weight:600!important;color:var(--tx,#17171a)!important}
+#aqlmore .am-sec.am-closed>.am-t::after{content:none!important;margin-inline-start:auto!important;font-size:17px!important;
+  line-height:1!important;color:#9a9aa0!important;transform:rotate(180deg)!important;transition:none!important}
+#aqlmore .am-sec.am-open>.am-t{display:flex!important;align-items:center!important;gap:8px!important}
+#aqlmore .am-sec.am-open>.am-t::after{content:none!important;margin-inline-start:auto!important;font-size:17px!important;
+  line-height:1!important;color:#9a9aa0!important;transform:none!important;transition:none!important}
+html[data-theme="dark"] #aqlmore .am-sec.am-closed>.am-t{background:#123449!important;border-color:#173D55!important;color:#E6EEF5!important}
+html[data-theme="dark"] #aqlmore .am-sec.am-open>.am-t .am-ch,html[data-theme="dark"] #aqlmore .am-sec.am-closed>.am-t .am-ch{color:#A7BECD!important}
+/* the two header controls are one shape in each theme */
+#aqlmore #aqlmorex,#aqlmore #phlangrow{background:#FFFFFF!important;border:1px solid rgba(0,0,0,.10)!important;border-radius:12px!important;
+  min-height:38px!important;height:38px!important;padding:0 14px!important;color:#17171a!important;font-weight:600!important;font-size:13px!important}
+html[data-theme="dark"] #aqlmore #aqlmorex,html[data-theme="dark"] #aqlmore #phlangrow{background:#173D55!important;border-color:#173D55!important;color:#E6EEF5!important}
 html[data-theme="dark"] #aqlmore .am-r[data-aqsign="1"],html[data-theme="dark"] #aqlmore [data-aqsign="1"]{color:var(--o-l,#8FC4E8)!important;background:transparent!important}
 /* fixed logo boxes: the artwork never reflows while it paints */
 header .logo img,header .logo .lr img{width:64px!important;height:30px!important;object-fit:contain!important;transform:none!important;aspect-ratio:64/30}
@@ -7553,6 +7573,17 @@ header .logo img,header .logo .lr img{width:64px!important;height:30px!important
       document.body.classList.toggle('aq-noauth',out);
       var bar=document.getElementById('aqlbar');
       if(bar){if(out){bar.style.setProperty('display','none','important')}else{bar.style.removeProperty('display')}}
+      /* the sheet chevrons are inline SVG, kept alive while it is open */
+      var mo=document.getElementById('aqlmore');
+      if(mo&&mo.classList.contains('open')){
+        var secs=mo.querySelectorAll('.am-sec');
+        for(var k=0;k<secs.length;k++){
+          var tt=secs[k].querySelector('.am-t'); if(!tt)continue;
+          var cc=tt.querySelector('.am-ch');
+          if(!cc){cc=document.createElement('span');cc.className='am-ch';cc.setAttribute('aria-hidden','true');tt.appendChild(cc)}
+          if(!cc.querySelector('svg'))cc.innerHTML='<svg viewBox="0 0 14 14" width="13" height="13" focusable="false"><path d="M3.4 5.4 7 9l3.6-3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+        }
+      }
       if(window.aqRepaintLogos)window.aqRepaintLogos();
     }catch(e){}
   }
@@ -7754,29 +7785,6 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   function tick(){try{rail();menuBtn();mark();deskMenu()}catch(e){}}
   try{new MutationObserver(function(){mark()}).observe(document.getElementById('app'),{childList:true})}catch(e){}
   setInterval(tick,800); window.addEventListener('load',tick); document.addEventListener('click',function(){setTimeout(tick,80)},true);
-})();</script>
-<style id="am-chev-fix">
-#aqlmore .am-t{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
-#aqlmore .am-t .am-ch{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:#c4c4c9;transition:transform .16s}
-#aqlmore .am-t .am-ch svg{width:20px;height:20px;display:block}
-#aqlmore .am-sec.am-open>.am-t .am-ch{transform:rotate(180deg)}
-html[data-theme="dark"] #aqlmore .am-t .am-ch{color:#7C93A6!important}
-</style>
-<script id="am-chev-js">(function(){
-  function put(){
-    var m=document.getElementById('aqlmore'); if(!m) return;
-    var ts=m.querySelectorAll('.am-t');
-    for(var i=0;i<ts.length;i++){
-      var t=ts[i];
-      if(t.querySelector('.am-ch')) continue;
-      var c=document.createElement('span'); c.className='am-ch';
-      c.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>';
-      t.appendChild(c);
-    }
-  }
-  setInterval(put,500);
-  window.addEventListener('load',put);
-  try{put()}catch(e){}
 })();</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
@@ -7995,7 +8003,8 @@ function injectTheme(){
    '<button type="button" class="b'+(c==='light'?'':' s')+'" data-t="light">نهاري</button>'+
    '<button type="button" class="b'+(c==='dark'?'':' s')+'" data-t="dark">ليلي</button>'+
    '<span class="note">الوضع الليلي بيستخدم نفس ألوان اللوجو على خلفية كحلي داكن، والاختيار بيفضل محفوظ على الجهاز.</span></div>';
-  app.insertBefore(d,app.firstChild);
+  var ft=app.querySelector('.ft');
+  if(ft&&ft.parentNode===app){app.insertBefore(d,ft.nextSibling)}else{app.insertBefore(d,app.firstChild)}
   Array.prototype.forEach.call(d.querySelectorAll('button[data-t]'),function(b){
    b.onclick=function(){
     try{fbThemeSet(b.getAttribute('data-t'))}catch(e){}
