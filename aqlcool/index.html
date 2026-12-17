@@ -8362,6 +8362,35 @@ function pkKey(e,id){
   return false;
 }
 </script>
+<script id="aql-v134-toastq">
+/* one toast at a time: a new message waits for the one on screen to finish */
+(function(){
+  var q=[], busy=false, DUR=2200;
+  function show(){
+    if(busy)return;
+    var m=q.shift();
+    if(m==null){busy=false;return}
+    busy=true;
+    var e=document.createElement('div');
+    e.className='toast';
+    e.textContent=String(m);
+    document.body.appendChild(e);
+    setTimeout(function(){
+      try{e.remove()}catch(x){}
+      busy=false;
+      show();
+    }, DUR);
+  }
+  window.toast=function(m){
+    if(m==null)return;
+    q.push(m);
+    /* never let a flood of messages pile up: keep the newest few */
+    if(q.length>6)q=q.slice(-6);
+    show();
+  };
+  window.__toastQueue=function(){return {queued:q.length,showing:busy,onScreen:document.querySelectorAll('.toast').length}};
+})();
+</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
