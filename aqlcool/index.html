@@ -7988,27 +7988,187 @@ html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important}
 </style>
 <script id="aql-v118-kpi-js">(function(){
+  function tw(el){try{var r=document.createRange();r.selectNodeContents(el);return r.getBoundingClientRect().width}catch(e){return 0}}
   function fit(){
     try{
       var ns=document.querySelectorAll('#app .grid.g4 > .card.kpi > b');
       if(!ns.length)return;
-      for(var i=0;i<ns.length;i++)ns[i].style.removeProperty('font-size');
-      var base=parseFloat(getComputedStyle(ns[0]).fontSize)||20, size=base, guard=0;
-      function over(){for(var i=0;i<ns.length;i++){if(ns[i].scrollWidth>ns[i].clientWidth+1)return true}return false}
-      while(over() && size>base*0.55 && guard<8){
-        size=size*0.9;
-        for(var i=0;i<ns.length;i++)ns[i].style.setProperty('font-size',size.toFixed(1)+'px','important');
+      var i;
+      for(i=0;i<ns.length;i++){
+        ns[i].style.removeProperty('font-size');
+        ns[i].style.setProperty('white-space','nowrap','important');
+        ns[i].style.removeProperty('overflow-wrap');
+        ns[i].style.removeProperty('word-break');
+      }
+      var base=parseFloat(getComputedStyle(ns[0]).fontSize)||20, floor=Math.round(base*0.55), size=base, guard=0;
+      function over(){
+        for(var k=0;k<ns.length;k++){ if(tw(ns[k])>ns[k].clientWidth+0.5) return true }
+        return false
+      }
+      while(over() && size>floor && guard<12){
+        size=Math.max(floor, size*0.9);
+        for(i=0;i<ns.length;i++)ns[i].style.setProperty('font-size',size.toFixed(1)+'px','important');
         guard++;
       }
-      for(var i=0;i<ns.length;i++){
-        if(ns[i].scrollWidth>ns[i].clientWidth+1){ns[i].style.setProperty('white-space','normal','important');ns[i].style.setProperty('overflow-wrap','anywhere','important')}
-        else{ns[i].style.removeProperty('white-space');ns[i].style.removeProperty('overflow-wrap')}
+      /* still wider than the card at the floor: take a second line, the row grows with it.
+         a figure breaks between its thousands groups, never inside one. */
+      for(i=0;i<ns.length;i++){
+        var n=ns[i];
+        if(tw(n)>n.clientWidth+0.5){
+          if(n.textContent.indexOf('​')<0 && n.textContent.indexOf(',')>=0){
+            n.textContent=n.textContent.replace(/,/g,',​');
+          }
+          n.style.setProperty('white-space','normal','important');
+          n.style.setProperty('word-break','keep-all','important');
+          n.style.setProperty('overflow-wrap','normal','important');
+          /* a single group too wide for the card: last resort, break anywhere rather than cut */
+          if(tw(n)>n.clientWidth+0.5){
+            n.style.setProperty('word-break','break-word','important');
+            n.style.setProperty('overflow-wrap','anywhere','important');
+          }
+        }
       }
     }catch(e){}
   }
   window.aqFitKpi=fit;
   setInterval(fit,900);
   try{fit()}catch(e){}
+})();</script>
+<style id="aql-v119-text">
+/* a money figure is never cut off: no ellipsis anywhere on the stat number.
+   if it cannot fit even at the smallest size it wraps, and the grid row grows with it. */
+#app .grid.g4>.card.kpi>b{
+  text-overflow:clip!important;overflow:hidden!important;
+  white-space:normal!important;min-width:0!important;max-width:100%!important}
+/* table headers keep whole words: no letter-by-letter stacking in a narrow column.
+   this overrides the v108 rule that allowed a break inside a word. */
+#app .card>table th,#app .mdl table th,#ovl table th,#aqlmore table th{
+  overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;
+  white-space:normal!important;line-height:1.3!important;vertical-align:bottom!important}
+/* on a wide screen the header sits on one line and its column takes the width it needs */
+@media (min-width:900px){
+  #app .card>table th,#app .mdl table th,#ovl table th{white-space:nowrap!important}
+}
+/* cell text may still break, but only between words */
+#app .card>table td{overflow-wrap:break-word!important;word-break:normal!important}
+</style>
+<style id="aql-v120-stack">
+/* a cell never splits a word: words stay whole at every width */
+#app table th,#app table td,.mdl table th,.mdl table td,#ovl table th,#ovl table td{
+  word-break:normal!important;hyphens:none!important}
+#app table td{overflow-wrap:break-word!important}
+#app table th{overflow-wrap:normal!important}
+/* a table that cannot hold its words becomes blocks of label over value */
+#app table.aq-stk,.mdl table.aq-stk,#ovl table.aq-stk{display:block!important;width:100%!important;max-width:100%!important;table-layout:auto!important}
+#app table.aq-stk thead,.mdl table.aq-stk thead,#ovl table.aq-stk thead{display:none!important}
+#app table.aq-stk tbody,.mdl table.aq-stk tbody,#ovl table.aq-stk tbody{display:block!important;width:100%!important}
+#app table.aq-stk tr,.mdl table.aq-stk tr,#ovl table.aq-stk tr{
+  display:block!important;width:auto!important;box-sizing:border-box!important;
+  border:1px solid rgba(0,0,0,.08)!important;border-radius:12px!important;
+  background:var(--card-bg,#fff)!important;padding:10px 12px!important;margin:0 0 10px!important}
+#app table.aq-stk tr:last-child,.mdl table.aq-stk tr:last-child{margin-bottom:0!important}
+#app table.aq-stk td,.mdl table.aq-stk td,#ovl table.aq-stk td{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;
+  width:auto!important;max-width:none!important;min-width:0!important;padding:4px 0!important;
+  border:0!important;text-align:start!important;white-space:normal!important;
+  overflow-wrap:break-word!important;word-break:normal!important;vertical-align:top!important}
+#app table.aq-stk td::before,.mdl table.aq-stk td::before,#ovl table.aq-stk td::before{
+  content:attr(data-l)!important;display:block!important;flex:0 0 auto!important;
+  font-size:11.5px!important;line-height:1.3!important;font-weight:500!important;
+  color:#8a8a8f!important;white-space:normal!important;margin:0 0 1px!important}
+#app table.aq-stk td:not([data-l])::before,.mdl table.aq-stk td:not([data-l])::before,#ovl table.aq-stk td:not([data-l])::before{content:none!important}
+#app table.aq-stk td:empty,.mdl table.aq-stk td:empty{display:none!important}
+html[data-theme="dark"] #app table.aq-stk tr{background:#123449!important;border-color:#173D55!important}
+html[data-theme="dark"] #app table.aq-stk td::before{color:#A7BECD!important}
+</style>
+<script id="aql-v120-stack-js">(function(){
+  function words(t){
+    /* label every cell from its column header, at every width */
+    try{
+      var hd=t.rows&&t.rows[0]?t.rows[0].cells:null; if(!hd||!hd.length)return;
+      var names=[];
+      for(var c=0;c<hd.length;c++)names.push((hd[c].textContent||'').replace(/\s+/g,' ').trim());
+      for(var r=1;r<t.rows.length;r++){
+        var cs=t.rows[r].cells;
+        for(var k=0;k<cs.length;k++){
+          if(cs[k].tagName!=='TD')continue;
+          if(!cs[k].getAttribute('data-l')&&names[k])cs[k].setAttribute('data-l',names[k]);
+        }
+      }
+    }catch(e){}
+  }
+  function widestWord(el){
+    /* the widest single word inside a cell, in px: the cell can never be narrower than this */
+    var max=0;
+    try{
+      var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;
+      while(n=w.nextNode()){
+        var v=n.nodeValue||'',re=/\S+/g,m;
+        while(m=re.exec(v)){
+          var rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);
+          var rc=rg.getBoundingClientRect();if(rc.width>max)max=rc.width;
+        }
+      }
+    }catch(e){}
+    return max;
+  }
+  function fit(t){
+    var host=t.parentElement; if(!host)return;
+    var avail=host.clientWidth;
+    if(!avail)return;
+    t.classList.remove('aq-stk');
+    var need=0;
+    var cells=t.querySelectorAll('tr:first-child>th,tr:first-child>td');
+    var all=t.querySelectorAll('th,td');
+    for(var i=0;i<all.length;i++){
+      var cs=getComputedStyle(all[i]);
+      var pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0);
+      var ww=widestWord(all[i])+pad+1;
+      if(ww>need)need=ww;
+    }
+    var cols=Math.max(cells.length,1);
+    /* a rough lower bound of the table's minimum width: the widest word per column, summed */
+    var perCol=[];
+    for(var c=0;c<cols;c++)perCol.push(0);
+    for(var r=0;r<t.rows.length;r++){
+      var cs2=t.rows[r].cells;
+      for(var k=0;k<cs2.length&&k<cols;k++){
+        var st=getComputedStyle(cs2[k]);
+        var pd=(parseFloat(st.paddingLeft)||0)+(parseFloat(st.paddingRight)||0)+1;
+        var w2=widestWord(cs2[k])+pd;
+        if(w2>perCol[k])perCol[k]=w2;
+      }
+    }
+    var minW=0;for(c=0;c<perCol.length;c++)minW+=perCol[c];
+    var over=false;
+    if(minW>avail+1 || t.getBoundingClientRect().width>avail+1 || t.scrollWidth>avail+1)over=true;
+    if(!over){
+      for(var z=0;z<all.length;z++){
+        if(all[z].scrollWidth>all[z].clientWidth+1 && widestWord(all[z])>all[z].clientWidth+1){over=true;break}
+      }
+    }
+    if(over)t.classList.add('aq-stk');
+  }
+  function run(){
+    try{
+      var ts=document.querySelectorAll('#app .card table, .mdl table, #ovl table');
+      for(var i=0;i<ts.length;i++){
+        if(!ts[i].rows||ts[i].rows.length<2)continue;
+        words(ts[i]);
+        fit(ts[i]);
+      }
+    }catch(e){}
+  }
+  var pending=0;
+  function soon(){if(pending)return;pending=requestAnimationFrame(function(){pending=0;try{run()}catch(e){}}) }
+  window.aqTableFit=run;
+  setInterval(run,1000);
+  window.addEventListener('resize',soon);
+  var t0=setInterval(function(){ if(typeof window.render==='function'&&!window.render.__aqwrap){
+      var R=window.render; var W=function(){var v=R.apply(this,arguments); soon(); return v}; W.__aqwrap=1; window.render=W;
+      clearInterval(t0); soon();
+    } },300);
+  try{run()}catch(e){}
 })();</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
