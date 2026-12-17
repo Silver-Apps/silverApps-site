@@ -3868,6 +3868,7 @@ function syncMerge(local,remote){
 }
 function syncApply(d){
   SYNC.gotDoc=true;
+  var _sigBefore='';try{_sigBefore=syncCanon(S)}catch(e){}
   var inc=syncFix(d&&d.data?d.data:{});
   var m;
   if(BOOT_SEEDED){
@@ -3880,6 +3881,7 @@ function syncApply(d){
   }
   var grew=JSON.stringify(m)!==JSON.stringify(inc);
   S=m;
+  try{SYNC.sameData=(_sigBefore&&_sigBefore===syncCanon(S))}catch(e){SYNC.sameData=false}
   /* v79: the document carries its own migration flags. A device that adopts a shop without
      them stamps them once and pushes, so the demo seeding can never come back on any device. */
   try{var __st=false;['v3','v4','v5','v6'].forEach(function(k){if(!S[k]){S[k]=1;__st=true}});
@@ -3972,6 +3974,8 @@ function syncAfterRemote(){
   try{seedPerms();seedMoves();syncAccess()}catch(e){}
   try{secMigrate()}catch(e){}
   if(document.querySelector(".pof")||document.getElementById("oc-n"))return;
+  var _same=!!SYNC.sameData;SYNC.sameData=false;
+  if(_same)return;   /* the cloud matched what is already on screen: no paint, no flicker */
   try{if(ME)render()}catch(e){}
 }
 
@@ -7933,6 +7937,29 @@ html[data-theme="dark"] #aqlmore #aqlav:after{border-color:#0A2233!important}
 #app .ph::after,#app .ph:after{content:none!important;display:none!important}
 #app .av{border:0!important;box-shadow:none!important;outline:0!important}
 </style>
+<script id="aql-v115-paint">
+/* after sign-in the app repainted the same frame twice, then again when the cloud document landed.
+   One paint per frame: a second call in the same frame is dropped, not queued. */
+(function(){
+  function arm(){
+    var orig=window.render;
+    if(typeof orig!=='function'){setTimeout(arm,40);return}
+    if(orig.__coalesced)return;
+    var pending=false;
+    var wrapped=function(){
+      if(pending)return;
+      pending=true;
+      var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
+      raf(function(){pending=false;try{orig.apply(null,arguments)}catch(e){}});
+    };
+    wrapped.__coalesced=1;
+    window.render=wrapped;
+  }
+  arm();
+  setTimeout(arm,600);
+  setTimeout(arm,2000);
+})();
+</script>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
 :root{--o:#042E4E;--o2:#E8EDF2;--o2d:#12232F;--o3:#032438;--o-l:#4E7FA8;--ring:rgba(4,46,78,.18);--btn-tx:#FFFFFF;--bq:var(--o)}
