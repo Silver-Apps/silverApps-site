@@ -4432,14 +4432,13 @@ function pkClose(id){const st=pkS(id);st.open=false;const l=$("#ipkl-"+id);if(l)
 function pkPick(id,sku){const st=pkS(id);st.q="";st.open=false;const l=$("#ipkl-"+id);if(l){l.innerHTML="";l.classList.remove("on")}const q=$("#ipkq-"+id);if(q)q.value="";const fn=PKCB[id]?window[PKCB[id]]:null;if(fn)fn(sku)}
 function pkFocusBack(id){setTimeout(function(){const e=$("#ipkq-"+id);if(e)e.focus()},0)}
 function pkPO(sku){pfRead();const i=by(sku);if(!i)return;
- const ex=poDraft.filter(l=>l.sku==i.sku)[0];
- if(ex){ex.q=(+ex.q||0)+1;toast(L('الصنف ده موجود بالفعل في الأمر، الكمية بقت '+ex.q,'That item is already on the order, quantity is now '+ex.q))}
- else{poDraft.push({sku:i.sku,q:1,c:i.cost,dm:"a",dv:0});toast(L('أضيف للأمر: '+i.name+' — الكمية 1','Added to the order: '+i.name+' — quantity 1'))}
- render();pkPOHL(sku);pkFocusBack("po")}
+ poDraft.push({sku:i.sku,q:1,c:i.cost,dm:"a",dv:0});
+ toast(L('أضيف للأمر: '+i.name+' — الكمية 1','Added to the order: '+i.name+' — quantity 1'));
+ render();pkPOHL(sku,poDraft.length-1);pkFocusBack("po")}
 /* v101: after a pick the line that changed is scrolled into view and flashed, so an add is
    never something that "just happened" somewhere else on the form. */
-function pkPOHL(sku){setTimeout(function(){
-  const k=poDraft.map(function(l){return l.sku}).indexOf(sku);
+function pkPOHL(sku,kIdx){setTimeout(function(){
+  const k=(typeof kIdx==='number'&&kIdx>=0)?kIdx:poDraft.map(function(l){return l.sku}).indexOf(sku);
   const tr=document.querySelectorAll('.pof-lines>tbody>tr')[k];
   if(!tr)return;
   try{tr.scrollIntoView({block:"nearest"})}catch(e){}
@@ -8276,6 +8275,14 @@ html[data-theme="dark"] #app .pof .pof-uc{background:#123449;border-color:#173D5
 #app .pof-lines td:has(> .pof-uc) input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
 #app .pof-lines .pof-uc{width:auto!important;align-self:flex-start!important;margin:0!important;
   padding:0 10px!important;height:30px!important;min-height:30px!important;font-size:11.5px!important;box-sizing:border-box!important}
+</style>
+<style id="aql-v130-toast">
+/* a toast never sits over a primary action: it lives at the top of the screen, out of the way of
+   the bottom bar, the sticky save button and every sheet footer, and it never takes a tap. */
+.toast{position:fixed!important;top:calc(74px + env(safe-area-inset-top))!important;bottom:auto!important;
+  left:50%!important;transform:translateX(-50%)!important;z-index:96!important;
+  pointer-events:none!important;max-width:min(92vw,440px)!important;text-align:center!important}
+@media (min-width:900px){.toast{top:78px!important}}
 </style>
 </body><style id="aql-v114-brand">
 /* ===== v114: one accent. every coloured thing derives from the brand colour ===== */
