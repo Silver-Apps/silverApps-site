@@ -4364,7 +4364,14 @@ function addUnitSerial(sku,raw){
    nothing is added, and closing it opens that unit's record. A different serial is a new unit. */
 async function askSerials(sku,count,label){
   var pre=(window.__SCAN_SERIALS||{})[sku];
-  if(pre&&pre.length>=count){window.__SCAN_SERIALS[sku]=pre.slice(count);return pre.slice(0,count)}
+  if(pre&&pre.length>=count){
+    var take=pre.slice(0,count);
+    window.__SCAN_SERIALS[sku]=pre.slice(count);
+    /* the units themselves have to be created here too: the prompt path does that as it goes */
+    var ii=by(sku);
+    if(ii){ii.units=ii.units||[];take.forEach(function(sn){if(ii.units.indexOf(sn)<0)ii.units.push(sn)});ii.stockAt=Date.now();ii.ut=Date.now()}
+    return take;
+  }
   var got=[],i=by(sku),nm=(i&&i.name)||label||sku,dup=null;
   for(var k=0;k<count;k++){
     dup=null;
@@ -4544,7 +4551,7 @@ function poDetail(p){const t=poTot(p),l=poLab(p),op=p.status=="open";
   ${t.ld?`<div class="pof-sr"><span>${L('خصم الأصناف','Item discounts')}</span><b>− ${f(t.ld)}</b></div>`:""}
   <div class="pof-sr pof-grand"><span>${L('الإجمالي','Total')}</span><span><b>${f(t.v)}</b> <em style="font-style:normal;color:var(--mu);font-size:12px">${L('ج','EGP')}</em></span></div>
  </div>
- ${op?`<div class="row" style="margin-top:12px"><button class="b ok" onclick="recvPO('${p.id}')">${L('تسجيل استلام (يتولد باركود للوحدات المستلمة في المخزن)','Record a receipt (barcodes are generated for the units received into the warehouse)')}</button>${t.r==0?`<button class="b s" onclick="cancelPO('${p.id}')">${L('إلغاء الأمر','Cancel the order')}</button>`:`<span class="note">${L('الأمر فيه استلام جزئي، يفضل مفتوح لحد استلام الباقي','This order is partially received and stays open until the rest arrives')}</span>`}</div>`:""}
+ ${op?`<div class="row" style="margin-top:12px"><button class="b ok" onclick="recvPO('${p.id}')">${L('تسجيل استلام (يتولد باركود للوحدات المستلمة في المخزن)','Record a receipt (barcodes are generated for the units received into the warehouse)')}</button><button class="b s sm" onclick="__aqlRecv()">${L('استلام بالباركود','Receive by barcode')}</button>${t.r==0?`<button class="b s" onclick="cancelPO('${p.id}')">${L('إلغاء الأمر','Cancel the order')}</button>`:`<span class="note">${L('الأمر فيه استلام جزئي، يفضل مفتوح لحد استلام الباقي','This order is partially received and stays open until the rest arrives')}</span>`}</div>`:""}
  <h3 style="margin-top:14px">${L('سجل الاستلام','Receipt log')}</h3>${p.log.map(x=>`<p class="note">${dstr(x.t)}: ${x.txt}</p>`).join("")||`<p class="note">${L('لا يوجد','None')}</p>`}</div>`}
 async function recvPO(id,opt){
   var _q=!!(opt&&opt.quiet);
