@@ -4301,7 +4301,7 @@ function tapFix(){
     });
   }catch(e){}
 }
-function render(){if(!ME){$("#who").innerHTML="";const _a=$("#app");_a.className="islogin";_a.innerHTML=V.login();return}$("#app").className="";$("#who").innerHTML=`<span>${ME.name}${[ROLES[ME.role],trStr(ROLES[ME.role])].indexOf(ME.name)>=0?'':` <span class="rl">${ROLES[ME.role]}</span>`}</span>${avMenu()}`;$("#clock").textContent=new Date().toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"});const a=$("#app");a.style.animation="none";a.offsetWidth;a.style.animation="";a.innerHTML=`<div class="ft"><b>${TABS.find(x=>x[0]==tab)[1]}</b><small>${AXN[tab]}</small></div>`+V[tab]()}
+function render(){if(!ME){/* v222: a signed-out screen is a clean screen. The rail and the account chip belong to a session, so they go with it - the shell used to stay painted behind the login card when a saved session turned out to be invalid after the cloud read. */try{document.documentElement.setAttribute("data-aqout","1")}catch(e){}try{$("#side").style.display="none"}catch(e){}try{$("#who").innerHTML=""}catch(e){}const _a=$("#app");_a.className="islogin";_a.innerHTML=V.login();return}try{document.documentElement.removeAttribute("data-aqout")}catch(e){}$("#app").className="";$("#who").innerHTML=`<span>${ME.name}${[ROLES[ME.role],trStr(ROLES[ME.role])].indexOf(ME.name)>=0?'':` <span class="rl">${ROLES[ME.role]}</span>`}</span>${avMenu()}`;$("#clock").textContent=new Date().toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long"});const a=$("#app");a.style.animation="none";a.offsetWidth;a.style.animation="";a.innerHTML=`<div class="ft"><b>${TABS.find(x=>x[0]==tab)[1]}</b><small>${AXN[tab]}</small></div>`+V[tab]()}
 const brands=()=>[...new Set(S.items.map(i=>i.brand))];
 const V={
 profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="grid g2"><div class="card"><h3>بياناتي</h3><div class="pfp"><div class="ph">${avInner(m)}</div><div class="row"><button class="b s sm" onclick="upPhoto()">رفع صورة</button>${m.photo?`<button class="b s sm" onclick="ME.photo='';ME.ut=Date.now();save();render()">حذف الصورة</button>`:""}</div></div>
@@ -4321,10 +4321,10 @@ dash(){const val=S.items.reduce((a,i)=>a+stockVal(i),0),units=S.items.reduce((a,
  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>أوامر الشراء المفتوحة</h3><table class="po-open">${S.po.filter(p=>p.status=="open").map(p=>{const t=poTot(p);return`<tr><td data-l="${L('الطلب','Order')}"><b>${p.id}</b></td><td data-l="${L('المورد','Supplier')}">${p.sup.name}</td><td data-l="${L('المستلم','Received')}" class="po-rec">${L('مستلم','received')} <bdi dir="ltr">${t.r}</bdi> ${L('من','of')} <bdi dir="ltr">${t.q}</bdi></td></tr>`}).join("")||"<tr><td class=note>لا يوجد</td></tr>"}</table><p><button class="b s sm" onclick="go('po')">فتح أوامر الشراء</button></p></div>
  <div class="card"><h3>الجرد</h3><p>الجرد الأسبوعي التلقائي: <b>${S.cfg.auto?"شغال":"موقوف"}</b> كل ${["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][S.cfg.day]} ${S.cfg.hour}:00</p><p class="note">آخر جرد: ${lastC?new Date(lastC.t).toLocaleDateString(LOC())+" ("+lastC.kind+")":"لا يوجد"}</p><button class="b" onclick="startCount('يدوي','all')">ابدأ جرد دلوقتي</button></div></div>`},
 inv(){const list=S.items.filter(i=>!brandF||i.brand==brandF);const it=selSku&&by(selSku);
- return `<div class="row"><select onchange="brandF=this.value;render()"><option value="">كل الماركات</option>${brands().map(b=>`<option ${b==brandF?"selected":""}>${b}</option>`).join("")}</select><button class="b s" onclick="addModel()">+ موديل جديد</button><span class="note hint">كل وحدة ليها باركود فريد (Code 128) يتطبع كاستيكر ويتقرأ بأي قارئ باركود</span></div>
+ return `<div class="row"><select onchange="brandF=this.value;render()"><option value="">كل الماركات</option>${brands().map(b=>`<option ${b==brandF?"selected":""}>${b}</option>`).join("")}</select><button class="b s" onclick="addModel()">+ موديل جديد</button>${window.aqStockAllBar()}<span class="note hint">كل وحدة ليها باركود فريد (Code 128) يتطبع كاستيكر ويتقرأ بأي قارئ باركود</span></div>
  <div class="grid g2"><div class="card"><table><tr><th>الماركة</th><th>الموديل</th><th>سعر القطاعي</th><th>سعر الجملة</th><th>الكمية</th></tr>${list.map(i=>`<tr class="${i.sku==selSku?"sel":""}" style="cursor:pointer" onclick="selSku='${i.sku}';render()"><td>${i.brand}</td><td class="t-i"><span class="ti">${i.name}${ch(i)}</span><br><span class="note skutok">${i.sku}</span></td><td>${f(i.retail)}</td><td>${f(i.whole)}</td><td><span class="tag ${stock(i)<=i.min?"r":"g"}">${stock(i)}</span></td></tr>`).join("")}</table></div>
  ${it?`<div class="card"><h3>${it.name}</h3><div class="row"><label>قطاعي <input id="pr" type="number" value="${it.retail}" style="width:110px"></label><label>جملة <input id="pw" type="number" value="${it.whole}" style="width:110px"></label><label>تكلفة <input id="pc" type="number" value="${it.cost}" style="width:110px"></label><button class="b sm" onclick="savePrice()">حفظ الأسعار</button></div>
- <div class="row"><button class="b s sm" onclick="recv()">+ استلام وحدات (توليد باركود)</button><button class="b s sm" onclick="window.print()">طباعة الاستيكرات</button></div><h3>باركود كل وحدة (${stock(it)})</h3><div class="labels">${it.units.map(u=>`<div class="bc">${bcSvg(u)}<br>${u}<br>${it.brand} ${it.cap} · ${f(it.retail)} ج</div>`).join("")}</div>`:''}</div>`},
+ <div class="row"><button class="b s sm" onclick="recv()">+ استلام وحدات (توليد باركود)</button><button class="b s sm" onclick="window.print()">طباعة الاستيكرات</button></div><h3>باركود كل وحدة (${stock(it)})</h3><div class="labels">${it.units.map(u=>`<div class="bc">${bcSvg(u)}<br>${u}<br>${it.brand} ${it.cap} · ${f(it.retail)} ج</div>`).join("")}</div>${window.unitPanel(it)}`:''}</div>`},
 pos(){cartSync();const tot=cart.reduce((a,c)=>a+c.price,0);
  return `<div class="pos"><div class="card"><h3>الكاشير</h3><div class="row"><input id="scan" placeholder="امسح سيريال الوحدة أو باركود الموديل (Enter)" style="flex:1" onkeydown="if(event.key=='Enter')scan(this.value)"><select id="ptype" onchange="PT=this.value;repr()"><option ${PT=="قطاعي"?"selected":""}>قطاعي</option><option ${PT=="جملة"?"selected":""}>جملة</option></select></div>
  <div class="row"><span class="note">تجربة سريعة:</span>${S.items.filter(i=>stock(i)).slice(0,4).map(i=>`<button class="b s sm" onclick="scan('${i.units[0]}')">${i.brand} ${i.cap}</button>`).join("")}</div>
@@ -5943,16 +5943,30 @@ else go(H)}
     var body=s.body;
     var warnBox=el('div'); warnBox.style.display='none';
     var scan=el('input'); scan.id='scv-in'; scan.setAttribute('dir','ltr'); scan.autocomplete='off'; scan.spellcheck=false;
-    scan.placeholder=T('امسح باركود الموديل، وبعدها سيريال كل وحدة','Scan the model barcode, then one serial per unit');
+    scan.placeholder=T('امسح باركود (Enter)','Scan a barcode (Enter)');
     scan.style.cssText='width:100%;height:48px;border:1px solid #e4e4e7;border-radius:12px;padding:0 12px;font:600 15px inherit;letter-spacing:.6px;margin:0 0 8px;box-sizing:border-box';
-    var camBtn=el('button'); camBtn.type='button'; camBtn.textContent=T('كاميرا','Camera');
+    var camBtn=el('button'); camBtn.type='button'; camBtn.textContent=T('امسح بالكاميرا','Scan with camera');
     camBtn.style.cssText='width:100%;height:40px;margin:0 0 10px;border:1px solid #e4e4e7;background:#fff;border-radius:12px;font:600 13px inherit;color:#1d1d1f';
     var list=el('div'); var total=el('div');
     var save=el('button'); save.type='button'; save.textContent=T('حفظ الاستلام','Save receipt');
     save.style.cssText='width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:#1d1d1f;color:#fff;font:600 14px inherit';
-    body.appendChild(warnBox); body.appendChild(scan); body.appendChild(camBtn); body.appendChild(list); body.appendChild(total); body.appendChild(save);
+    var hint=el('div'); hint.id='rcv-hint';
+    hint.style.cssText='margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#eef2f6;color:#1d1d1f;font:600 12.5px inherit;line-height:1.55';
+    body.appendChild(warnBox); body.appendChild(scan); body.appendChild(hint); body.appendChild(camBtn); body.appendChild(list); body.appendChild(total); body.appendChild(save);
     function needOf(k){ return Math.max(0,parseInt(String(ctx.lines[k].ordered).replace(/[^\d]/g,''),10)||0) }
     function complete(k){ return needOf(k)>0 && ST.got[k].length>=needOf(k) }
+    /* v213: the dialog says out loud which barcode it wants next, and moves the selection itself. */
+    function nextIncomplete(from){
+      var n=ctx.lines.length;
+      for(var i=1;i<=n;i++){ var k=(from+i)%n; if(!complete(k))return k }
+      return null;
+    }
+    function hintText(){
+      if(ST.sel==null||ST.sel===undefined)return T('الخطوة ١ من ٢: امسح باركود الموديل اللي على الكرتونة','Step 1 of 2: scan the model barcode on the box');
+      var k=ST.sel, got=ST.got[k].length, need=needOf(k), nm=ctx.lines[k].name;
+      if(complete(k))return T('البند «'+nm+'» كامل ✓','"'+nm+'" is complete ✓');
+      return T('الخطوة ٢ من ٢: «'+nm+'» — امسح سيريال الوحدة '+(got+1)+' من '+need,'Step 2 of 2: "'+nm+'" — scan the serial of unit '+(got+1)+' of '+need);
+    }
     function render(){
       list.innerHTML=ctx.lines.map(function(l,k){
         var need=needOf(k), got=ST.got[k];
@@ -5969,8 +5983,11 @@ else go(H)}
       var anyComplete=ctx.lines.some(function(l,k){return complete(k)});
       save.disabled=!anyComplete;
       save.style.opacity=anyComplete?'1':'.45';
-      var sum=ctx.lines.reduce(function(a,l,k){return a+ST.got[k].length},0);
+      var seen={},sum=0;
+      ctx.lines.forEach(function(l,k){ST.got[k].forEach(function(x){if(!seen[x]){seen[x]=1;sum++}})});
       total.innerHTML='<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13.5px"><span style="color:#6e6e73">'+T('سيريالات مسجلة','Serials scanned')+'</span><b>'+sum+'</b></div>';
+      hint.textContent=hintText();
+      /* the field keeps one neutral placeholder: the step and the unit number live in the hint above it */
       [].slice.call(list.querySelectorAll('[data-line]')).forEach(function(d){d.onclick=function(){ST.sel=+d.getAttribute('data-line');render();scan.focus()}});
     }
     function ownerOf(serial){
@@ -5989,31 +6006,53 @@ else go(H)}
         if(!it)it=by(raw)||by(up)||null;
       }catch(e){}
       if(it&&it.sku){
-        var idx=-1;
-        ctx.lines.forEach(function(l,k){ if(idx<0&&String(l.sku).toUpperCase()===String(it.sku).toUpperCase())idx=k });
-        if(idx<0){ warn(warnBox,T('الصنف «'+it.name+'» مش على الأمر '+ctx.id+' — مفيش حاجة اتغيرت','"'+it.name+'" is not on '+ctx.id+' — nothing changed')); return; }
-        ST.sel=idx; (function(){warnBox.style.display='none';warnBox.textContent=''})(); render(); return;
+        var idx=-1, onOrder=false;
+        ctx.lines.forEach(function(l,k){
+          if(String(l.sku).toUpperCase()!==String(it.sku).toUpperCase())return;
+          onOrder=true;
+          if(idx<0&&!complete(k))idx=k;
+        });
+        if(!onOrder){ warn(warnBox,T('الصنف «'+it.name+'» مش على الأمر '+ctx.id+' — مفيش حاجة اتغيرت','"'+it.name+'" is not on '+ctx.id+' — nothing changed')); return; }
+        if(idx<0){ warn(warnBox,T('كل بنود «'+it.name+'» على الأمر ده كاملة — مفيش سيريالات ناقصة','Every line of "'+it.name+'" on this order is complete — no serials missing')); return; }
+        ST.sel=idx; warnBox.style.display='none'; warnBox.textContent=''; render(); try{scan.focus()}catch(e){} return;
       }
       if(ST.sel==null){ warn(warnBox,T('امسح باركود الموديل الأول، عشان نعرف السيريال ده على أنهي بند','Scan the model barcode first, so the serial knows which line it belongs to')); return; }
       var k=ST.sel, need=needOf(k);
       if(ST.got[k].length>=need){ warn(warnBox,T('البند ده كامل ('+need+'). امسح موديل تاني','That line is complete ('+need+'). Scan another model')); return; }
+      /* v213: one serial belongs to one unit. A serial already scanned anywhere in this dialog is
+         refused by name, before it can be counted twice; the same rule the device dialog already has. */
+      for(var kk=0;kk<ctx.lines.length;kk++){
+        var at=ST.got[kk].indexOf(up);
+        if(at>=0){
+          warn(warnBox,T('السيريال '+up+' اتسجل بالفعل على «'+ctx.lines[kk].name+'» — وحدة '+(at+1)+'. السيريال الواحد لوحدة واحدة، مفيش حاجة اتغيرت',
+            'Serial '+up+' is already on "'+ctx.lines[kk].name+'" — unit '+(at+1)+'. One serial is one unit, nothing changed'));
+          try{scan.select()}catch(e){}
+          return;
+        }
+      }
       var own=ownerOf(up);
-      if(own){ warn(warnBox,T('السيريال '+up+' مسجل بالفعل للصنف '+own.sku+(own.order?' في أمر '+own.order:'')+' — مفيش حاجة اتغيرت','Serial '+up+' already exists on '+own.sku+(own.order?' on order '+own.order:'')+' — nothing changed')); return; }
-      if(ST.got[k].indexOf(up)>=0){ warn(warnBox,T('السيريال ده مسجل في البند ده بالفعل','That serial is already on this line')); return; }
-      ST.got[k].push(up); (function(){warnBox.style.display='none';warnBox.textContent=''})(); render();
+      if(own){ warn(warnBox,T('السيريال '+up+' مسجل بالفعل للصنف '+own.sku+(own.order?' في أمر '+own.order:'')+' — مفيش حاجة اتغيرت','Serial '+up+' already exists on '+own.sku+(own.order?' on order '+own.order:'')+' — nothing changed')); try{scan.select()}catch(e){} return; }
+      ST.got[k].push(up);
+      warnBox.style.display='none'; warnBox.textContent='';
+      if(complete(k)){ var nx=nextIncomplete(k); if(nx!=null)ST.sel=nx; }
+      render(); try{scan.focus();scan.select()}catch(e){}
     }
     scan.addEventListener('keydown',function(e){
       if(e.key==='Enter'||e.keyCode===13){ e.preventDefault(); e.stopPropagation(); var v=scan.value; scan.value=''; onScan(v); return }
     });
-    camBtn.addEventListener('click',function(){ var p=null; try{ p=scanCam(onScan) }catch(e){ var m1=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m1); camSay(m1); return } if(p&&p.catch)p.catch(function(e){ var m2=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m2); camSay(m2) }) });
+    camBtn.addEventListener('click',function(){ var p=null; try{ p=scanCam(onScan,hintText()) }catch(e){ var m1=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m1); camSay(m1); return } if(p&&p.catch)p.catch(function(e){ var m2=T('تعذر فتح الكاميرا: ','Could not open the camera: ')+((e&&e.message)||''); toast(m2); camSay(m2) }) });
     save.addEventListener('click',async function(){
       if(save.__busy)return; save.__busy=true;
       var lbl=save.textContent; save.textContent=T('جاري الحفظ…','Saving…');
       window.__SCAN_SERIALS={};
+      var usedSer={};
       ctx.lines.forEach(function(l,k){
-        var ser=ST.got[k].slice();
-        if(ser.length>=needOf(k)&&needOf(k)>0){ l.inp.value=String(needOf(k)); window.__SCAN_SERIALS[l.sku]=ser }
-        else l.inp.value='0';
+        /* a serial is written once, even if the order carries the same model on two lines */
+        var ser=ST.got[k].filter(function(x){ if(usedSer[x])return false; usedSer[x]=1; return true });
+        if(ser.length>=needOf(k)&&needOf(k)>0){
+          l.inp.value=String(needOf(k));
+          window.__SCAN_SERIALS[l.sku]=(window.__SCAN_SERIALS[l.sku]||[]).concat(ser);
+        } else l.inp.value='0';
       });
       var res=null;
       try{ res=await recvPO(ctx.id,{quiet:true}) }
@@ -8645,7 +8684,7 @@ html[data-theme="dark"] .aq-toaststrip{background:#0A2233!important;color:#E6EEF
 </style>
 <script id="aql-v135-scan">
 /* phone camera: EAN-13, EAN-8 and Code 128, handed to whatever field asked for it */
-async function scanCam(onCode){
+async function scanCam(onCode,hint){
   var canDetect=('BarcodeDetector' in window);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     var why=L('المتصفح مش سامح بالكاميرا هنا. لازم الصفحة تكون https، ومش جوه إطار (iframe).','This browser will not give the page a camera here. It needs https and must not be inside an iframe.');
@@ -8654,15 +8693,14 @@ async function scanCam(onCode){
   return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}).then(function(stream){
     var box=document.createElement('div');
     box.id='aq-cam';
-    box.style.cssText='position:fixed;inset:0;z-index:130;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center';
+    box.style.cssText='position:fixed;inset:0;z-index:10080;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center';
     var v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true;
-    v.style.cssText='width:100%;height:100%;object-fit:cover;position:absolute;inset:0';
+    v.style.cssText='width:100%;height:100%;object-fit:contain;background:#000;position:absolute;inset:0';
     var top=document.createElement('div');
     top.style.cssText='position:absolute;top:0;left:0;right:0;padding:10px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;z-index:2';
     var msg=document.createElement('div');
     msg.style.cssText='flex:1 1 auto;background:rgba(0,0,0,.62);color:#fff;font-size:12.5px;line-height:1.5;padding:8px 10px;border-radius:10px';
-    msg.textContent=canDetect?L('وجّه الكاميرا على الباركود','Point the camera at the barcode')
-      :L('الكاميرا شغالة، لكن المتصفح ده (Safari على الآيفون) مش بيقرأ الباركود لوحده. اكتب الرقم اللي على الملصق تحت.','The camera is on, but this browser (Safari on iPhone) cannot read the barcode itself. Type the number from the label below.');
+    msg.textContent=hint||L('وجّه الكاميرا على الباركود','Point the camera at the barcode');
     var close=document.createElement('button'); close.type='button'; close.textContent='\u00d7';
     close.style.cssText='flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:22px;line-height:44px;text-align:center';
     top.appendChild(msg); top.appendChild(close);
@@ -8680,25 +8718,71 @@ async function scanCam(onCode){
     close.onclick=done;
     go.onclick=function(){var raw=(inp.value||'').replace(/\s+/g,'');if(!raw)return;done();try{onCode(raw)}catch(e){}};
     inp.onkeydown=function(e){if(e.key==='Enter')go.onclick()};
-    box.appendChild(v); box.appendChild(top); box.appendChild(bottom); document.body.appendChild(box);
+    var frame=document.createElement('div');
+    frame.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80vw,540px);height:min(30vh,260px);border:2px solid rgba(255,255,255,.92);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.32);pointer-events:none;z-index:1';
+    box.appendChild(v); box.appendChild(top); box.appendChild(frame); box.appendChild(bottom); document.body.appendChild(box);
     v.srcObject=stream;
     v.play().catch(function(){});
-    if(!canDetect)return true;
+    /* v213: two decoders. BarcodeDetector where it exists (Chrome, Android), and the ZXing
+       reader that is already bundled in this page where it does not (Safari on iPhone), which
+       is the case that used to end at "type the number below" with the camera doing nothing. */
     var det=null;
-    try{ det=new BarcodeDetector({formats:['ean_13','ean_8','code_128']}) }catch(e){ det=null }
-    if(!det){ msg.textContent=L('المتصفح مش بيدعم قراءة الباركود، اكتب الرقم تحت','This browser cannot decode barcodes, type the number below'); return true }
-    var ticks=0;
+    if(canDetect){ try{ det=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e']}) }catch(e){ det=null } }
+    var zx=null, cv=null, cx=null;
+    if(!det){
+      try{
+        if(window.ZXing&&ZXing.MultiFormatReader){
+          zx=new ZXing.MultiFormatReader();
+          var zh=new Map();
+          zh.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,
+            ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,
+            ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.QR_CODE]);
+          zh.set(ZXing.DecodeHintType.TRY_HARDER,true);
+          zx.hints=zh;
+          cv=document.createElement('canvas'); cx=cv.getContext('2d',{willReadFrequently:true});
+        }
+      }catch(e){ zx=null }
+    }
+    if(!det&&!zx){
+      msg.textContent=L('المتصفح ده مش بيدعم قراءة الباركود. الكاميرا شغالة، اكتب الرقم اللي على الملصق تحت.',
+        'This browser cannot decode barcodes. The camera is on, type the number from the label below.');
+      return true;
+    }
+    var ticks=0, miss=0;
+    function zxRead(src){
+      try{
+        var w=src.videoWidth||src.width, hh=src.videoHeight||src.height;
+        if(!w||!hh)return '';
+        var sc=Math.min(1,1600/Math.max(w,hh));
+        var cw=Math.max(2,Math.round(w*sc)), ch=Math.max(2,Math.round(hh*sc));
+        if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+        cx.drawImage(src,0,0,cw,ch);
+        var bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+        var r=zx.decodeWithState(bmp);
+        return (r&&r.getText)?r.getText():'';
+      }catch(e){ return '' }
+    }
     (function loop(){
       if(stop)return;
       setTimeout(function(){
         if(stop)return;
-        det.detect(v).then(function(codes){
-          if(stop)return;
-          if(codes&&codes.length){var raw=codes[0].rawValue||'';done();if(raw)onCode(raw);return}
-          ticks++; if(ticks===40)msg.textContent=L('لسه مالقاش باركود، قرّب الكاميرا وثبّتها. أو اكتب الرقم تحت','No barcode yet, move closer and hold still. Or type the number below');
-          loop();
-        }).catch(function(){ ticks++; loop() });
-      },200);
+        if(det){
+          det.detect(v).then(function(codes){
+            if(stop)return;
+            if(codes&&codes.length){var raw=codes[0].rawValue||'';done();if(raw)onCode(raw);return}
+            ticks++; if(ticks===25)msg.textContent=L('لسه مالقاش باركود، قرّب الكاميرا وثبّتها. أو اكتب الرقم تحت','No barcode yet, move closer and hold still. Or type the number below');
+            loop();
+          }).catch(function(){ ticks++; loop() });
+          return;
+        }
+        var raw='';
+        try{ raw=zxRead(v) }catch(e){ raw='' }
+        if(raw){ done(); onCode(String(raw).trim()); return }
+        ticks++; miss++;
+        if(miss===25)msg.textContent=L('الكاميرا شغالة وبتقرأ، لسه مالقاش باركود. قرّب الكاميرا وثبّتها وخلي الباركود جوه الإطار.',
+          'The camera is running and decoding, no barcode found yet. Move closer, hold still, keep the barcode inside the frame.');
+        loop();
+      },det?200:320);
     })();
     return true;
   }).catch(function(err){
@@ -9548,4 +9632,207 @@ html[data-aq] body #app.islogin{max-width:none!important;width:100%!important}
    carries the value for all of them, and the --aq-gap variable stays the single source. */
 #app .grid,#app .grid.g2,#app .grid.g3,#app .grid.g4{
   gap:var(--aq-gap)!important;row-gap:var(--aq-gap)!important;column-gap:var(--aq-gap)!important}
+</style><style id="aql-v215-stock">
+/* deleting a unit: the row says which serial, the confirm says it again, the stickers stay printable */
+/* the panel sits under the sticker grid, so it spans every column instead of squeezing into one */
+#app .aqsblock{grid-column:1/-1!important;width:100%!important;min-width:0;box-sizing:border-box}
+#app .aqsblock .aqsrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #f1f1f3}
+#app .aqsblock .aqsser{font-family:var(--f-mono);font-size:12.5px;color:#1d1d1f;direction:ltr;unicode-bidi:embed;word-break:break-all;flex:1 1 auto;text-align:start}
+#aqstockdel{margin-top:6px}
+#aqstockdel .aqsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f1f1f3}
+#aqstockdel .aqsrow:last-of-type{border-bottom:0}
+#aqstockdel .aqsser{font-family:var(--f-mono);font-size:12.5px;color:#1d1d1f;direction:ltr;unicode-bidi:embed;word-break:break-all}
+#aqstockdel .aqsdel{border:1px solid #f0c9cc;background:#fff;color:#a3121a;border-radius:10px;min-height:34px;padding:0 12px;font:600 12.5px inherit;white-space:nowrap}
+#aqstockdel .aqsdel:hover{background:#fdecec}
+#aqstockdel .aqshead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 4px}
+#aqstockdel .aqsall{border:1px solid #f0c9cc;background:#fff;color:#a3121a;border-radius:12px;min-height:44px;padding:0 16px;font:600 13px inherit}
+@media print{.noprint,#aqstockdel{display:none!important}}
+</style><script id="aql-v217-stockjs">
+/* ===== v217: removing stock, one unit at a time or the whole warehouse =====
+   The panel is rendered by the warehouse screen itself, so it cannot be wiped by a re-render.
+   A deletion stamps the item's stockAt, which is the value the sync merge compares: the newer
+   unit list wins, so a deleted unit does not come back from another device. */
+(function(){
+  function allowed(){ try{ return (typeof can2==='function')&&can2('act_item_del') }catch(e){ return false } }
+  function dropFromCart(ser){ try{ cart=cart.filter(function(c){return String(c.bc)!==String(ser)}) }catch(e){} }
+  function totalUnits(){ try{ return S.items.reduce(function(a,i){return a+(i.units||[]).length},0) }catch(e){ return 0 } }
+  function stamp(it){ it.stockAt=Date.now(); it.ut=Date.now() }
+
+  window.aqDelUnit=function(sku,ser){
+    if(!allowed()){ try{ toast(L('حذف الوحدات للمدير بس، أو حد يديله الصلاحية','Deleting units is for the manager, or whoever he grants it to')) }catch(e){} return }
+    var it=by(sku); if(!it)return;
+    var nm=it.name||sku;
+    confirmT(L('حذف الوحدة '+ser+'؟','Delete unit '+ser+'?'),
+      L('هتتشال من المخزن نهائي: '+nm+'. السيريال ده مش هيرجع تاني في المخزن.','It leaves the warehouse for good: '+nm+'. This serial will not be in stock again.'),
+      L('حذف','Delete'),L('إلغاء','Cancel')).then(function(ok){
+      if(!ok)return;
+      it.units=(it.units||[]).filter(function(x){return String(x)!==String(ser)});
+      it.shop=(it.shop||[]).filter(function(x){return String(x)!==String(ser)});
+      try{ if(it.ucost&&it.ucost[ser])delete it.ucost[ser] }catch(e){}
+      stamp(it); dropFromCart(ser);
+      try{ save(); render(); toast(L('اتحذفت الوحدة '+ser,'Unit '+ser+' deleted')) }catch(e){}
+    });
+  };
+
+  window.aqDelSkuUnits=function(sku){
+    if(!allowed()){ try{ toast(L('حذف الوحدات للمدير بس','Deleting units is for the manager')) }catch(e){} return }
+    var it=by(sku); if(!it)return;
+    var n=(it.units||[]).length; if(!n){ try{toast(L('مفيش وحدات في الصنف ده','This model has no units'))}catch(e){} return }
+    confirmT(L('حذف كل وحدات «'+(it.name||sku)+'»؟','Delete every unit of "'+(it.name||sku)+'"?'),
+      L('هيتحذف '+n+' وحدة من المخزن نهائي، مش هترجع تاني.','All '+n+' units leave the warehouse for good and do not come back.'),
+      L('حذف '+n+' وحدة','Delete '+n+' units'),L('إلغاء','Cancel')).then(function(ok){
+      if(!ok)return;
+      (it.units||[]).slice().forEach(dropFromCart);
+      it.units=[]; it.shop=[]; it.ucost={};
+      stamp(it);
+      try{ save(); render(); toast(L('اتحذفت '+n+' وحدة','Deleted '+n+' units')) }catch(e){}
+    });
+  };
+
+  window.aqDelAllUnits=function(){
+    if(!allowed()){ try{ toast(L('حذف الوحدات للمدير بس','Deleting units is for the manager')) }catch(e){} return }
+    var n=totalUnits(); if(!n){ try{toast(L('المخزن فاضي','The warehouse is empty'))}catch(e){} return }
+    confirmT(L('حذف كل وحدات المخزن؟','Delete every unit in the warehouse?'),
+      L('هيتحذف '+n+' وحدة من كل الأصناف نهائي. الخطوة دي مش ليها رجوع، والاستيكرات القديمة مش هتشتغل.','All '+n+' units across every model go for good. This cannot be undone and the old stickers stop working.'),
+      L('حذف '+n+' وحدة','Delete '+n+' units'),L('إلغاء','Cancel')).then(function(ok){
+      if(!ok)return;
+      var gone=0;
+      S.items.forEach(function(i){
+        gone+=(i.units||[]).length;
+        (i.units||[]).slice().forEach(dropFromCart);
+        i.units=[]; i.shop=[]; i.ucost={}; stamp(i);
+      });
+      try{ save(); render(); toast(L('اتحذفت '+gone+' وحدة من المخزن','Deleted '+gone+' units from the warehouse')) }catch(e){}
+    });
+  };
+
+  window.unitPanel=function(it){
+    var units=(it.units||[]).slice();
+    var h='<div class="aqsblock noprint" style="margin-top:12px;border-top:1px solid #ececef;padding-top:10px">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px">'+
+      '<b style="font-size:13.5px">'+L('وحدات المخزن','Warehouse units')+' ('+units.length+')</b>'+
+      (units.length?'<button type="button" class="aqsall" onclick="aqDelSkuUnits(\''+it.sku+'\')">'+L('حذف كل وحدات الصنف','Delete all units of this model')+'</button>':'')+
+      '</div>';
+    h+=units.length?units.map(function(u){
+      return '<div class="aqsrow"><span class="aqsser">'+String(u).replace(/</g,'&lt;')+'</span>'+
+        '<button type="button" class="aqsdel" onclick="aqDelUnit(\''+it.sku+'\',\''+String(u).replace(/'/g,'')+'\')">'+L('حذف','Delete')+'</button></div>';
+    }).join(''):'<p class="note" style="margin:6px 0">'+L('مفيش وحدات في المخزن للصنف ده','No units of this model are in the warehouse')+'</p>';
+    return h+'</div>';
+  };
+
+  window.aqStockAllBar=function(){
+    var n=totalUnits();
+    return '<button type="button" class="aqsall" style="margin-inline-start:8px" onclick="aqDelAllUnits()">'+
+      L('حذف كل وحدات المخزن ('+n+')','Delete every unit in the warehouse ('+n+')')+'</button>';
+  };
+})();
+</script><style id="aql-v219-avatar">
+/* ===== v219: the header avatar shows one initial, centred, never squashed =====
+   The button carried the initial as its own text AND as a ::before with the same letter, and it is
+   display:grid, so the two landed on top of each other in two rows and the circle was squeezed to
+   the row height. One source of the letter, flex-centred, fixed square. */
+#fbh #avb,#aqlmore #aqlav{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;line-height:1!important;letter-spacing:0!important;flex:0 0 auto!important;
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  max-width:40px!important;max-height:40px!important;box-sizing:border-box!important;
+  font-size:0!important;text-align:center!important;overflow:visible!important}
+#fbh #avb[data-i],#aqlmore #aqlav[data-i]{font-size:0!important}
+/* the letter takes the colour the circle was drawn for: dark on the light circle, light on the navy one */
+#fbh #avb:before,#aqlmore #aqlav:before{color:inherit!important}
+#fbh #avb,#aqlmore #aqlav{color:#E6EEF5!important}
+html:not([data-theme="dark"]) #fbh #avb,html:not([data-theme="dark"]) #aqlmore #aqlav{color:#050505!important}
+#fbh #avb:before,#aqlmore #aqlav:before{
+  content:attr(data-i);font-size:15px!important;line-height:1!important;letter-spacing:0!important;
+  white-space:nowrap!important;display:block!important;font-weight:600!important;text-align:center!important;
+  position:static!important;transform:none!important;margin:0!important}
+#fbh #avb[data-ph="1"]:before{content:none!important}
+@media (max-width:1023px){
+  #fbh #avb{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important}
+  #fbh #avb:before{font-size:14px!important}
+}
+/* the same circle in the account menu and on the profile card */
+#aqlmore #aqlav{font-size:0!important}
+#aqlmore #aqlav:before{font-size:15px!important}
+#app .pfp .ph{display:flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;letter-spacing:0!important;overflow:hidden!important}
+#app .pfp .ph>img{width:100%!important;height:100%!important;object-fit:cover!important}
+</style><script id="aql-v221-reload">
+/* ===== v221: a reload must show the build that is on the server =====
+   The page registers sw.js for an offline shell. If an older worker was ever installed it can
+   answer the document from its cache, and a reload then shows an old build - the classic
+   "I reloaded and nothing changed". This unregisters that worker and drops its caches once per
+   session, then lets the page load from the network. It never touches app data: the saved state
+   lives in localStorage and the cloud document, both untouched here. */
+(function(){
+  try{
+    if(!('serviceWorker' in navigator))return;
+    var KEY='aql_sw_clean_v221';
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      var mine=(rs||[]).filter(function(r){ return /sw\.js/.test((r.active||r.installing||r.waiting||{}).scriptURL||'') });
+      if(!mine.length)return;
+      return Promise.all(mine.map(function(r){ return r.unregister() })).then(function(){
+        try{ if(window.caches&&caches.keys)return caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k) })) }) }catch(e){}
+      }).then(function(){
+        try{ if(!sessionStorage.getItem(KEY)){ sessionStorage.setItem(KEY,'1'); location.reload() } }catch(e){}
+      });
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script><style id="aql-v222-auth">
+/* ===== v222: signed out means signed out =====
+   Whatever else is on the page, a logged-out screen shows the login card only: no rail, no account
+   chip, no menu. This is the belt to render()'s braces, so a path that forgets to re-run nav()
+   still cannot leave the app shell behind the login form. */
+html[data-aqout="1"] #side{display:none!important}
+html[data-aqout="1"] #fbh .avw,html[data-aqout="1"] #fbh #avb{display:none!important}
+html[data-aqout="1"] #aqlbar{display:none!important}
+html[data-aqout="1"] #body{grid-template-columns:minmax(0,1fr)!important}
+html[data-aqout="1"] #app.islogin{max-width:none!important;width:100%!important}
+</style><style id="aql-v224-avatar-color">
+/* the circle and its letter are one pair: a light circle carries a dark letter, the navy circle a
+   light one. Forced last and with enough weight to beat the older light-theme rule that painted a
+   dark letter on whatever background happened to be there. */
+/* the circle's background is set in JS (theme and accent), so the letter reads the colour that is
+   actually behind it instead of guessing from the theme: --avfg is measured from the element. */
+/* one letter only: the ::before copy is switched off and the button's own text is the initial.
+   Its colour is set inline with !important by the script below, measured from the real background,
+   which is the only way to beat the older rules that pin a dark letter. */
+html[data-aq] body #fbh #avb:before,html[data-aq] body #aqlmore #aqlav:before{content:none!important}
+</style><script id="aql-v226-avatar-contrast">
+/* the header avatar shows one initial, sized and coloured for the circle it sits in.
+   The background is written by other layers (theme, accent), so the letter colour is measured from
+   the element itself and applied inline with !important - the only thing that outranks the older
+   !important rules that kept painting a dark letter on the navy circle. */
+(function(){
+  function paint(el){
+    try{
+      if(!el)return;
+      var bg=getComputedStyle(el).backgroundColor||'';
+      var m=bg.match(/\d+(\.\d+)?/g);
+      var lum=255;
+      if(m&&m.length>=3)lum=0.299*+m[0]+0.587*+m[1]+0.114*+m[2];
+      var want=lum>150?'#050505':'#E6EEF5';
+      var size=(window.innerWidth<=1023)?'14px':'15px';
+      if(el.style.getPropertyValue('color')!==want)el.style.setProperty('color',want,'important');
+      if(el.style.getPropertyValue('font-size')!==size)el.style.setProperty('font-size',size,'important');
+      el.style.setProperty('line-height','1','important');
+      el.style.setProperty('letter-spacing','0','important');
+    }catch(e){}
+  }
+  function all(){ paint(document.getElementById('avb')); paint(document.getElementById('aqlav')) }
+  window.addEventListener('load',function(){setTimeout(all,100)});
+  document.addEventListener('click',function(){setTimeout(all,180)},true);
+  setTimeout(all,300); setTimeout(all,900); setTimeout(all,2000); setTimeout(all,3500);
+  setInterval(all,1500);
+  window.aqAvatarContrast=all;
+})();
+</script><style id="aql-v227-avatar-letter">
+/* the initial is the button's own text; the duplicate ::before is off (v226) and the letter is
+   centred on one line, never wrapped or squashed */
+html[data-aq] body #fbh #avb,html[data-aq] body #aqlmore #aqlav{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  line-height:1!important;letter-spacing:0!important;text-align:center!important;
+  font-size:15px!important;font-weight:600!important;white-space:nowrap!important;text-indent:0!important;
+  padding:0!important;box-sizing:border-box!important}
+@media (max-width:1023px){html[data-aq] body #fbh #avb{font-size:14px!important}}
 </style></html>
