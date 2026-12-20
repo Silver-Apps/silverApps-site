@@ -40,7 +40,7 @@ main{flex:1;min-width:0;padding:26px 32px 40px;max-width:1320px;animation:in .25
 .ap{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:var(--sh)}
 .ap .lbl{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--tx);margin-inline-end:8px;padding-inline-end:12px;border-inline-end:1px solid var(--ln)}
 .grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:18px 20px;box-shadow:var(--sh)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:16px;box-shadow:var(--sh)}
 .card h3{margin:0 0 12px;font-size:15px;font-weight:600;letter-spacing:0}
 .kpi{padding:18px 20px}.kpi span{display:block;color:var(--mu);font-size:12.5px;order:-1;margin-bottom:4px}.kpi b{display:block;font-size:27px;font-weight:600;color:var(--tx);letter-spacing:-.2px;line-height:1.3}
 .kpi{display:flex;flex-direction:column}
@@ -177,7 +177,7 @@ main{padding:18px 14px 34px}
 .ft{flex-wrap:wrap;gap:2px 10px;margin-bottom:14px}
 .ft b{font-size:21px}
 .ft small{font-size:10px}
-.card{padding:14px}
+.card{padding:16px}
 .kpi b{font-size:24px}
 .tot{font-size:22px}
 }
@@ -279,7 +279,7 @@ header .cmp{color:var(--mu);font-size:12.5px}
   padding:9px 12px;margin:1px 0;font:inherit;font-size:13.5px;color:#3c3c42;cursor:pointer;transition:background .15s,color .15s}
 #side button:hover{background:#fafafb}
 #side button.on{background:var(--o2);color:var(--o);font-weight:600}
-.card{background:var(--card);border:1px solid var(--ln2);border-radius:var(--r);padding:20px 22px;box-shadow:var(--sh2);transition:box-shadow .18s}
+.card{background:var(--card);border:1px solid var(--ln2);border-radius:20px;padding:16px;box-shadow:var(--sh2);transition:box-shadow .18s}
 .card:hover{box-shadow:var(--sh)}
 h3{font-size:15px;font-weight:600;margin:0 0 14px;letter-spacing:0;color:var(--tx)}
 h2{font-size:19px;font-weight:600;letter-spacing:0}
@@ -317,7 +317,7 @@ input:focus,select:focus,textarea:focus{border-color:#cfcfd6;box-shadow:0 0 0 3p
   #clock{display:none}
   #who{display:none}
   #lng{min-height:36px;padding:0 10px;font-size:12px}
-  .card{padding:16px;border-radius:13px}
+  .card{padding:16px;border-radius:20px}
   h3{font-size:14.5px}
   table td{padding:10px 6px}
   #ovl .mdl{border-radius:20px 20px 0 0}
@@ -867,10 +867,10 @@ input[type=search]:focus,#scan:focus,input[placeholder*="امسح"]:focus,input[
 /* v54: phone spacing pass - the four figures sit two by two instead of one long column */
 @media (max-width:767px){
   #app .grid.g4{grid-template-columns:1fr 1fr!important;gap:10px!important}
-  #app .grid.g4 .card.kpi{padding:14px 14px 13px!important;border-radius:14px!important;min-height:0!important}
+  #app .grid.g4 .card.kpi{padding:16px!important;border-radius:20px!important;min-height:0!important}
   #app .grid.g4 .card.kpi b{font-size:20px!important;line-height:1.25!important;letter-spacing:-.2px!important;white-space:nowrap!important}
   #app .grid.g4 .card.kpi span{font-size:11.5px!important;line-height:1.35!important;margin-bottom:6px!important}
-  #app .card{padding:16px!important;border-radius:14px!important}
+  #app .card{padding:16px!important;border-radius:20px!important}
   #app .card>h3{margin:0 0 10px!important;font-size:15px!important}
   #app .row{gap:10px!important}
   #app .card .row+.row{margin-top:8px}
@@ -4233,7 +4233,12 @@ function headerTap(){try{if(!ME)return;var t=can("set")?"set":(can("profile")?"p
    sets it inline with !important after each render. */
 function spaceFix(){
   try{
-    var pad=(window.innerWidth>=768)?'20px':'16px';
+    /* v211: an inline !important margin survives every stylesheet rule, so a stale stamp from an
+       earlier render must be removed explicitly before measuring. */
+    document.querySelectorAll('#app .card[style*="margin-top"]').forEach(function(x){
+      if(x.parentElement&&getComputedStyle(x.parentElement).display.indexOf('grid')>=0)x.style.removeProperty('margin-top');
+    });
+    var pad='16px';
     var cards=document.querySelectorAll('#app .card:not(.kpi)');
     for(var i=0;i<cards.length;i++){
       var e=cards[i];
@@ -4250,8 +4255,11 @@ function spaceFix(){
         var ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
         if(!ra.height||!rb.height)continue;
         var gap=Math.round(rb.top-ra.bottom);
-        if(gap===12||gap===32){
-          if(b.style.getPropertyValue('margin-top')!=='16px')b.style.setProperty('margin-top','16px','important');
+        if(gap===12||gap===16||gap===32){
+          /* v211: a grid child gets its spacing from the grid gap. Forcing a 16px top margin here
+             is what pushed three of the four KPI tiles down 16px against the first. */
+          if(getComputedStyle(b.parentElement).display.indexOf('grid')>=0)continue;
+          if(b.style.getPropertyValue('margin-top')!=='24px')b.style.setProperty('margin-top','24px','important');
         }
       }
     }
@@ -4261,8 +4269,9 @@ function spaceFix(){
         var el=kids[k];
         if(!el.classList||!el.classList.contains('card'))continue;
         if(prev&&prev.parentElement===el.parentElement){
-          if(el.style.getPropertyValue('margin-top')!=='16px'){
-            el.style.setProperty('margin-top','16px','important');
+          if(getComputedStyle(el.parentElement).display.indexOf('grid')>=0){prev=el;continue}
+          if(el.style.getPropertyValue('margin-top')!=='24px'){
+            el.style.setProperty('margin-top','24px','important');
           }
         }
         prev=el;
@@ -4302,7 +4311,7 @@ profile(){const m=ME,q=x=>(x||"").replace(/"/g,"&quot;");return `<div class="gri
 <div class="card"><h3>تغيير كلمة المرور</h3><input id="pw0" type="password" placeholder="كلمة المرور الحالية" style="width:100%;margin:5px 0"><input id="pw1" type="password" placeholder="كلمة المرور الجديدة" style="width:100%;margin:5px 0"><input id="pw2" type="password" placeholder="تأكيد كلمة المرور" style="width:100%;margin:5px 0"><button class="b" onclick="chPw()">حفظ كلمة المرور</button></div></div>`},
 login(){return `<div class="login"><div class="card"><div class="logo">${window.aqShopLogo()?`<img src="${window.aqShopLogo()}" style="height:64px;max-width:200px">`:""}${S.cfg.shopName||"Hi-Tech"}</div><h3>تسجيل الدخول</h3><input id="lu" placeholder="اسم المستخدم" autocomplete="username" value="${(function(){try{return LS.getItem("aql_last")||""}catch(e){return ""}})()}"><div class="pww"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"><button type="button" class="pwe" id="lp_eye" onclick="pwEye('lp')" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار كلمة المرور"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12S5.6 5.8 12 5.8 21.8 12 21.8 12 18.4 18.2 12 18.2 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div><label class="kme"><input type="checkbox" id="lk" ${(function(){try{return LS.getItem("aql_keep")==="0"?"":"checked"}catch(e){return "checked"}})()}> <span>فضلني داخل على الجهاز ده</span></label><button class="b" style="width:100%" onclick="login()">دخول</button><button type="button" class="lnk" onclick="forgotPw()">نسيت كلمة المرور؟</button>${(S.users&&S.users.length)?'':'<p class="note" style="margin-top:10px">'+L('لسه بيتم تحميل الحسابات من المخزن المشترك، استنى ثانية وجرب تاني','Accounts are still loading from the shared store, wait a second and try again')+'</p>'}<div class="lgf">Powered by Silver Pyramids</div></div></div>`},
 users(){return `<div><div class="card"><h3>المستخدمون (${S.users.length})</h3><table class="u-tbl"><thead><tr><th>الاسم</th><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>${S.users.map(u=>`<tr><td data-l="الاسم">${u.name}</td><td data-l="المستخدم">${u.user}</td><td data-l="البريد">${u.email||"<span class=\"note\">—</span>"}</td><td data-l="الصلاحية"><span class="rl">${ROLES[u.role]}</span></td><td data-l="الحالة"><span class="tag ${u.on?"g":"r"}">${u.on?"مفعل":"موقوف"}</span></td><td class="u-act"><button class="b s sm" onclick="editUser(${u.id})">${L('تعديل','Edit')}</button> <button class="b s sm" onclick="dlgPerms(${u.id})">${L('الصلاحيات','Permissions')}</button> ${u.id==ME.id?`<button class="b s sm" onclick="pwUser(${u.id})">كلمة مرور</button> <span class=note>أنت</span>`:`<button class="b s sm" onclick="togUser(${u.id})">${u.on?"إيقاف":"تفعيل"}</button> <button class="b s sm" onclick="delUser(${u.id})">حذف</button>`}</td></tr>`).join("")}</tbody></table><p class="note" style="margin:10px 0 0">${L('كلمة مرور أي حساب تتغير من لوحة Firebase أو من صاحب الحساب نفسه من صفحة الملف الشخصي.','Any account password is changed from the Firebase console, or by its owner from the profile page.')}</p></div>
-<div class="card" style="margin-top:16px"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div>
+<div class="card" style="margin-top:var(--aq-gap)"><h3>إضافة حساب جديد</h3><div class="row"><input id="nn" placeholder="الاسم"><input id="nu" placeholder="اسم المستخدم"></div>
 <div class="row"><input id="ne" type="email" placeholder="${L('البريد الإلكتروني','Email address')}" autocomplete="off"></div><div class="row"><div class="pww"><input id="np" type="password" placeholder="كلمة المرور" autocomplete="new-password"><button type="button" class="pwe" id="np_eye" onclick="pwEye('np')" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار كلمة المرور"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12S5.6 5.8 12 5.8 21.8 12 21.8 12 18.4 18.2 12 18.2 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div><select id="nr"><option value="warehouse">أمين مخزن</option><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div><button class="b" onclick="addUser()">إضافة</button>
 <p class="note">المدير: كل الصفحات وإدارة المستخدمين. أمين المخزن: المخزن والباركود والجرد وأوامر الشراء. الكاشير: شاشة الكاشير فقط.</p></div></div>`},
 dash(){const val=S.items.reduce((a,i)=>a+stockVal(i),0),units=S.items.reduce((a,i)=>a+stock(i),0);
@@ -4332,10 +4341,10 @@ count(){const c=S.counts.find(x=>x.id==cntId)||null;
  <div class="bar"><i style="width:${tot?done/tot*100:0}%"></i></div><p class="note">تم مسح ${done} من ${tot} وحدة</p>
  <table><tr><th>الموديل</th><th>على السيستم</th><th>الفعلي</th><th>الفرق</th></tr>${c.lines.map(l=>{const d=l.scanned.length-l.sys;const i=by(l.sku);return`<tr><td>${i.brand} ${i.cap} <span class="note">${l.sku}</span></td><td>${l.sys}</td><td>${l.scanned.length}</td><td>${d==0?'<span class="tag g">مطابق</span>':'<span class="tag r">'+d+'</span>'}</td></tr>`}).join("")}</table>
  ${c.status=="open"?`<p><button class="b ok" onclick="approve('${c.id}')">اعتماد الجرد وتسوية الفروق</button></p>`:"<p class=note>تم اعتماد هذا الجرد.</p>"}</div>`+hist},
-sales(){const g={};S.sales.forEach(s=>{const k=s.inv||"-";const v=g[k]||(g[k]={no:k,t:s.t,cust:s.cust,type:s.type,pay:s.pay||"نقدي",n:0,tot:0});v.n++;v.tot+=+s.price||0;if(s.t<v.t)v.t=s.t});const L2=Object.values(g).sort((a,b)=>b.t-a.t).slice(0,30);return `<div class="card"><h3>الفواتير</h3>${L2.length?`<table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr>${L2.map(v=>`<tr><td class="rec">${v.no}</td><td>${new Date(v.t).toLocaleDateString(LOC())}</td><td>${v.cust||"-"}</td><td class="n">${v.n}</td><td class="n">${f(v.tot)}</td><td class="n"><button class="b s sm" onclick="printSale('${v.no}')">فاتورة</button></td></tr>`).join("")}</table>`:"<p class=\"note\">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>"}</div><div class="card" style="margin-top:16px"><h3>سجل المبيعات (آخر 30 يوم)</h3>${S.sales.length?'':'<p class="note">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>'}<table style="${S.sales.length?'':'display:none'}"><tr><th>التاريخ</th><th>الموديل</th><th>النوع</th><th>السعر</th></tr>${S.sales.slice().sort((a,b)=>b.t-a.t).slice(0,40).map(s=>{const i=by(s.sku);return`<tr><td>${new Date(s.t).toLocaleDateString(LOC())}</td><td>${i.brand} ${i.cap}</td><td>${s.type}</td><td>${f(s.price)}</td></tr>`}).join("")}</table></div>`},
+sales(){const g={};S.sales.forEach(s=>{const k=s.inv||"-";const v=g[k]||(g[k]={no:k,t:s.t,cust:s.cust,type:s.type,pay:s.pay||"نقدي",n:0,tot:0});v.n++;v.tot+=+s.price||0;if(s.t<v.t)v.t=s.t});const L2=Object.values(g).sort((a,b)=>b.t-a.t).slice(0,30);return `<div class="card"><h3>الفواتير</h3>${L2.length?`<table><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الوحدات</th><th>الإجمالي</th><th></th></tr>${L2.map(v=>`<tr><td class="rec">${v.no}</td><td>${new Date(v.t).toLocaleDateString(LOC())}</td><td>${v.cust||"-"}</td><td class="n">${v.n}</td><td class="n">${f(v.tot)}</td><td class="n"><button class="b s sm" onclick="printSale('${v.no}')">فاتورة</button></td></tr>`).join("")}</table>`:"<p class=\"note\">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>"}</div><div class="card" style="margin-top:var(--aq-gap)"><h3>سجل المبيعات (آخر 30 يوم)</h3>${S.sales.length?'':'<p class="note">لا توجد فواتير بعد. أول عملية بيع هتظهر هنا.</p>'}<table style="${S.sales.length?'':'display:none'}"><tr><th>التاريخ</th><th>الموديل</th><th>النوع</th><th>السعر</th></tr>${S.sales.slice().sort((a,b)=>b.t-a.t).slice(0,40).map(s=>{const i=by(s.sku);return`<tr><td>${new Date(s.t).toLocaleDateString(LOC())}</td><td>${i.brand} ${i.cap}</td><td>${s.type}</td><td>${f(s.price)}</td></tr>`}).join("")}</table></div>`},
 set(){const D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
- return profileCard()+`<div class="card" style="margin-top:16px"><h3>إعدادات الجرد</h3><div class="row"><label><input type="checkbox" ${S.cfg.auto?"checked":""} onchange="S.cfg.auto=this.checked;save()"> جرد أسبوعي تلقائي</label><select onchange="S.cfg.day=+this.value;save()">${D.map((d,k)=>`<option value=${k} ${k==S.cfg.day?"selected":""}>${d}</option>`).join("")}</select><label>الساعة <input type="number" min=0 max=23 value="${S.cfg.hour}" style="width:70px" onchange="S.cfg.hour=+this.value;save()"></label></div></div>`+`<div class="card" style="margin-top:16px"><h3>${L('المزامنة والنسخ الاحتياطي','Sync and backup')}</h3><p class="note" id="syncstat">${syncLabel()}</p><div class="row"><button class="b s" onclick="dataExport()">${L('تصدير نسخة من البيانات','Export a copy of the data')}</button><label class="bk s">${L('استيراد نسخة','Import a copy')}<input id="impf" type="file" accept=".json,application/json" style="display:none" onchange="dataImport()"></label></div><div class="row" style="margin-top:8px"><button class="b s" onclick="syncPushNow()">${L('ارفع من الجهاز ده','Push from this device')}</button><button class="b s" onclick="syncPullNow()">${L('نزّل من السحابة','Pull from the cloud')}</button></div><p class="note">${L('التصدير بياخد ملف واحد فيه كل حاجة، والاستيراد بيرجّع النسخة دي على أي جهاز. المزامنة لو مفعّلة بتخلي الأجهزة تتشارك نفس البيانات أوتوماتيك.','Export writes one file with everything, import restores that copy on any device. When sync is on, the devices share the same data automatically.')}</p></div>`+
- `<div class="card" style="margin-top:16px;border-color:#efc9c9"><h3>${L('تفريغ كل البيانات','Empty all data')}</h3><p class="note">${L('بيمسح الشجرة كلها: الأقسام والبراندات والموديلات والأصناف، وكمان المبيعات والعملاء وطلبات العملاء والحركات وأوامر الشراء والجرد والسلف والشات والتنبيهات. المستخدمين التلاتة وبيانات المحل واللوجو بيفضلوا زي ما هما.','Clears the whole tree: sections, brands, models and items. Also sales, customers, customer orders, movements, purchase orders, counts, advances, chat and notifications. The three users, the shop profile and the logo stay. It takes a full copy to the cloud and to this device first, and the empty itself cannot be undone.')}</p><p><button class="b s delbtn" onclick="emptySystem()">${L('تفريغ كل البيانات','Empty all data')}</button></p></div>`}};
+ return profileCard()+`<div class="card" style="margin-top:var(--aq-gap)"><h3>إعدادات الجرد</h3><div class="row"><label><input type="checkbox" ${S.cfg.auto?"checked":""} onchange="S.cfg.auto=this.checked;save()"> جرد أسبوعي تلقائي</label><select onchange="S.cfg.day=+this.value;save()">${D.map((d,k)=>`<option value=${k} ${k==S.cfg.day?"selected":""}>${d}</option>`).join("")}</select><label>الساعة <input type="number" min=0 max=23 value="${S.cfg.hour}" style="width:70px" onchange="S.cfg.hour=+this.value;save()"></label></div></div>`+`<div class="card" style="margin-top:var(--aq-gap)"><h3>${L('المزامنة والنسخ الاحتياطي','Sync and backup')}</h3><p class="note" id="syncstat">${syncLabel()}</p><div class="row"><button class="b s" onclick="dataExport()">${L('تصدير نسخة من البيانات','Export a copy of the data')}</button><label class="bk s">${L('استيراد نسخة','Import a copy')}<input id="impf" type="file" accept=".json,application/json" style="display:none" onchange="dataImport()"></label></div><div class="row" style="margin-top:8px"><button class="b s" onclick="syncPushNow()">${L('ارفع من الجهاز ده','Push from this device')}</button><button class="b s" onclick="syncPullNow()">${L('نزّل من السحابة','Pull from the cloud')}</button></div><p class="note">${L('التصدير بياخد ملف واحد فيه كل حاجة، والاستيراد بيرجّع النسخة دي على أي جهاز. المزامنة لو مفعّلة بتخلي الأجهزة تتشارك نفس البيانات أوتوماتيك.','Export writes one file with everything, import restores that copy on any device. When sync is on, the devices share the same data automatically.')}</p></div>`+
+ `<div class="card" style="margin-top:var(--aq-gap);border-color:#efc9c9"><h3>${L('تفريغ كل البيانات','Empty all data')}</h3><p class="note">${L('بيمسح الشجرة كلها: الأقسام والبراندات والموديلات والأصناف، وكمان المبيعات والعملاء وطلبات العملاء والحركات وأوامر الشراء والجرد والسلف والشات والتنبيهات. المستخدمين التلاتة وبيانات المحل واللوجو بيفضلوا زي ما هما.','Clears the whole tree: sections, brands, models and items. Also sales, customers, customer orders, movements, purchase orders, counts, advances, chat and notifications. The three users, the shop profile and the logo stay. It takes a full copy to the cloud and to this device first, and the empty itself cannot be undone.')}</p><p><button class="b s delbtn" onclick="emptySystem()">${L('تفريغ كل البيانات','Empty all data')}</button></p></div>`}};
 
 const shopQ=i=>i.units.filter(u=>(i.shop||[]).includes(u)).length,whQ=i=>stock(i)-shopQ(i);
 const dstr=t=>t?new Date(t).toLocaleDateString(LOC()):"-",iso=t=>t?new Date(t).toISOString().slice(0,10):"";
@@ -7296,7 +7305,8 @@ main#app{padding:var(--fb-s3)!important;max-width:1080px!important}
 /* ---- grids, cards, gaps ---- */
 #app .grid{gap:var(--fb-s2)!important}
 #app .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-#app .grid+.grid,#app .grid+.card,#app .card+.grid,#app .card+.card{margin-top:var(--fb-s2)!important}
+#app .grid+.grid,#app .grid+.card,#app .card+.grid{margin-top:var(--fb-s2)!important}
+#app>.card+.card{margin-top:var(--fb-s2)!important}
 #app .card{background:#fff!important;border:1px solid var(--fb-ln)!important;border-radius:var(--fb-r)!important;
   box-shadow:0 1px 2px rgba(0,0,0,.05)!important;padding:20px!important;margin:0!important}
 #app .card h3{font-size:15px!important;font-weight:600!important;color:var(--fb-tx)!important;margin:0 0 14px!important;
@@ -8863,15 +8873,15 @@ header .fbh-in,header .lr{min-height:34px!important}
 })();
 </script>
 <style id="aql-v167-space">
-/* one spacing scale: one card padding per width, one 16px gap between blocks. Header untouched. */
+/* one spacing scale: one card padding per width, one 24px gap between blocks. Header untouched. */
 @media (max-width:767px){
   #app .card{padding:16px!important}
-  #app .card~.card,#app section~section,#app .card~section,#app section~.card{margin-top:16px!important}
+  #app .card~.card,#app section~section,#app .card~section,#app section~.card{margin-top:var(--aq-gap)!important}
   #app .row+.row{margin-top:12px!important}
 }
 @media (min-width:768px){
-  #app .card{padding:20px!important}
-  #app .card~.card,#app section~section,#app .card~section,#app section~.card{margin-top:16px!important}
+  #app .card{padding:16px!important}
+  #app .card~.card,#app section~section,#app .card~section,#app section~.card{margin-top:var(--aq-gap)!important}
   #app .row+.row{margin-top:14px!important}
 }
 </style>
@@ -8934,7 +8944,7 @@ header .fbh-in,header .lr{min-height:34px!important}
 }
 </style>
 <style id="aql-v179-kpi">
-#app .card.kpi{padding:14px!important}
+#app .card.kpi{padding:16px!important}
 @media (min-width:768px){#app .card.kpi{padding:16px!important}}
 </style>
 <style id="aql-v181-po">
@@ -9416,4 +9426,126 @@ html[data-theme="dark"] #aqbg{background:
 #app .grid.g4>.card.kpi b{white-space:normal!important;overflow-wrap:anywhere!important}
 #app>.card,#app>.grid,#app>.ft,#app>.row{margin-top:0!important;margin-bottom:12px!important}
 #app>:last-child{margin-bottom:0!important}
+</style><style id="aql-v202-system">
+/* ===== v202: one spacing system for the whole app =====
+   page pad 16/24/32 by width, one gap, one card padding, one radius, one centred container,
+   bottom padding that always clears the bottom bar. The extra data-aq attribute exists only
+   so these selectors outrank the app's own per-screen rules. */
+html{--aq-pad:16px;--aq-gap:24px;--aq-card:16px;--aq-r:20px;--aq-max:1440px;
+  --aq-bar:calc(84px + env(safe-area-inset-bottom))}
+@media (min-width:768px){html{--aq-pad:24px}}
+@media (min-width:1200px){html{--aq-pad:32px}}
+html[data-aq][data-aqtab] body #app{padding:var(--aq-pad)!important;padding-bottom:var(--aq-pad)!important;max-width:none!important;margin:0!important}
+@media (max-width:1023px){html[data-aq][data-aqtab] body #app{padding-bottom:var(--aq-bar)!important}}
+html[data-aq][data-aqtab] body #body{max-width:var(--aq-max)!important;margin:0 auto!important;padding:0!important;
+  grid-template-columns:260px minmax(0,1fr)!important;column-gap:16px!important;justify-content:stretch!important}
+html[data-aq][data-aqtab] body #aqrail{padding:0!important;margin:0!important}
+html[data-aq] body header#fbh .fbh-in{max-width:var(--aq-max)!important;margin:0 auto!important;
+  padding-left:var(--aq-pad)!important;padding-right:var(--aq-pad)!important}
+html[data-aq] body #aqlbar{left:var(--aq-pad)!important;right:var(--aq-pad)!important}
+html[data-aq][data-aqtab] body #app .card,html[data-aq][data-aqtab] body #app .card.kpi,html[data-aq][data-aqtab] body #app .grid.g4>.card.kpi{
+  padding:var(--aq-card)!important;border-radius:var(--aq-r)!important;margin:0!important}
+html[data-aq][data-aqtab] body #app>*{margin:0 0 var(--aq-gap) 0!important}
+html[data-aq][data-aqtab] body #app>*:last-child{margin-bottom:0!important}
+html[data-aq][data-aqtab] body #app .grid{gap:var(--aq-gap)!important}
+html[data-aq][data-aqtab] body #app .grid>*,html[data-aq][data-aqtab] body #app .row>*,html[data-aq][data-aqtab] body #app .pgs>*{margin-top:0!important;margin-bottom:0!important}
+.aqp{border-radius:var(--aq-r)!important}
+</style>
+<script id="aql-v202-mark">
+try{document.documentElement.setAttribute("data-aq","1")}catch(e){}
+</script><script id="aql-v204-cards">
+/* the app sets card padding from several per-screen rules; rather than chase specificity,
+   the card box is normalised on the element itself after every render. */
+(function(){
+ function pad(){
+  var w=window.innerWidth;
+  var p=(w>=1200)?32:(w>=768?24:16);
+  var root=document.documentElement; if(!root.getAttribute("data-aq"))root.setAttribute("data-aq","1");
+  var app=document.getElementById("app"); if(!app)return;
+  var cards=app.querySelectorAll(".card");
+  for(var i=0;i<cards.length;i++){var c=cards[i];
+   if(c.style.getPropertyValue("padding")!=="16px"||c.style.getPropertyPriority("padding")!=="important"){
+    c.style.setProperty("padding","16px","important")}
+   if(c.style.getPropertyValue("border-radius")!=="20px"||c.style.getPropertyPriority("border-radius")!=="important"){
+    c.style.setProperty("border-radius","20px","important")}
+  }
+  if(app.style.getPropertyValue("padding-left")!==p+"px"){
+   app.style.setProperty("padding-left",p+"px","important");app.style.setProperty("padding-right",p+"px","important");
+   app.style.setProperty("padding-top",p+"px","important");
+   app.style.setProperty("padding-bottom",(window.innerWidth<=1023?84:p)+"px","important")}
+ }
+ var r=window.render; if(typeof r==="function"&&!r.__aqp){var w2=function(){var v=r.apply(this,arguments);setTimeout(pad,0);return v};w2.__aqp=1;window.render=w2}
+ var g=window.go; if(typeof g==="function"&&!g.__aqp){var g2=function(){var v=g.apply(this,arguments);setTimeout(pad,30);return v};g2.__aqp=1;window.go=g2}
+ window.addEventListener("load",pad); setTimeout(pad,300); setTimeout(pad,1200);
+ setInterval(pad,150);
+ window.addEventListener("resize",pad);
+})();
+</script><style id="aql-v205-container">
+/* ===== v205: one block, centred and capped, and content that stops stretching ===== */
+html{--aq-max:1240px;--aq-read:720px}
+html[data-aq][data-aqtab] body #body{max-width:var(--aq-max)!important;margin:0 auto!important;
+  padding:0!important;grid-template-columns:240px minmax(0,1fr)!important;
+  column-gap:16px!important;justify-content:stretch!important}
+html[data-aq] body header#fbh .fbh-in{max-width:var(--aq-max)!important}
+/* inside a card, forms and prose stop at a readable width */
+html[data-aq][data-aqtab] body #app .card>.row,
+html[data-aq][data-aqtab] body #app .card .pgs,
+html[data-aq][data-aqtab] body #app .card .pg,
+html[data-aq][data-aqtab] body #app .card>p,
+html[data-aq][data-aqtab] body #app .card>h3{max-width:var(--aq-read)!important}
+html[data-aq][data-aqtab] body #app .card input,
+html[data-aq][data-aqtab] body #app .card select,
+html[data-aq][data-aqtab] body #app .card textarea{max-width:var(--aq-read)!important}
+/* the login card: centred on both axes, capped, on the drifting background */
+html[data-aq] body #app.islogin{background:transparent!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;min-height:calc(100vh - 56px)!important;
+  padding:24px!important}
+html[data-aq] body #app.islogin .login{max-width:420px!important;width:100%!important;margin:0 auto!important}
+html[data-aq] body #app.islogin .login .card{padding:24px!important}
+/* the drift layer is the page background, so it is visible where there is no content */
+html,body{background:transparent!important}
+html[data-aq] body #aqbg{background-color:#F7F7F9!important}
+html[data-aq][data-theme="dark"] body #aqbg{background-color:#0B1B26!important}
+</style><style id="aql-v206-fullbleed">
+/* ===== v206: the surface is the viewport; only the inner content block is capped ===== */
+html,body{background-color:#F7F7F9!important}
+html[data-theme="dark"],html[data-theme="dark"] body{background-color:#0B1B26!important}
+#aqbg{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;
+  width:100vw!important;height:100vh!important;min-width:100vw!important;min-height:100vh!important;
+  z-index:0!important}
+#body{position:relative!important;z-index:1!important}
+#app{position:relative!important;z-index:1!important}
+html[data-aq] body #app.islogin{position:relative!important;z-index:1!important}
+</style><style id="aql-v207-rowandlogin">
+/* ===== v207 ===== */
+/* 1) the row was level except the first tile: a .card + .card rule gave every following card
+    a 16px top margin while the first had none. Inside a grid nobody carries a margin. */
+html[data-aq][data-aqtab] body #app .grid>.card,
+html[data-aq][data-aqtab] body #app .grid>.card+.card,
+html[data-aq][data-aqtab] body #app .grid>.card.kpi,
+html[data-aq][data-aqtab] body #app .card+.card{margin-top:0!important;margin-bottom:0!important}
+html[data-aq][data-aqtab] body #app .grid{align-items:stretch!important}
+/* 2) on the login screen there is no rail, so the shell is one column and the card centres
+    on the page instead of on a content column that starts after the rail. */
+html[data-aq][data-aqtab] body #body:has(#app.islogin){grid-template-columns:minmax(0,1fr)!important}
+html[data-aq][data-aqtab] body #body:has(#app.islogin)>#side{display:none!important}
+html[data-aq] body #app.islogin{max-width:none!important;width:100%!important}
+</style><style id="aql-v208-rowseven">
+/* the 16px came from #app .card+.card{margin-top:var(--fb-s2)!important}. A grid child
+   never carries a margin: this selector outranks that one by class count, no attributes. */
+#app .grid>.card,#app .grid>.card+.card,#app .grid>.card.kpi,#app .grid.g4>.card.kpi{
+  margin-top:0!important;margin-bottom:0!important;align-self:stretch!important}
+#app .grid.g4{align-items:stretch!important;row-gap:var(--aq-gap)!important;column-gap:var(--aq-gap)!important}
+</style><style id="aql-v210-sibling">
+/* the 16px came from #app .card~.card{margin-top:16px!important}, a general sibling rule that
+   hits every card with a card before it. Inside a grid the gap does that job, so this rule
+   (higher weight than the sibling rule, lower reach than an override elsewhere) zeroes it.
+   Stacked cards outside a grid keep their 16px. */
+#app .grid>.card~.card{margin-top:0!important}
+</style><style id="aql-v212-gap">
+/* v212: one vertical rhythm, 24px, between stacked cards and between blocks in any grid.
+   Earlier rules pinned g2/g3 grids at 12px and the 4-up grid at 16px by hand; this one rule
+   carries the value for all of them, and the --aq-gap variable stays the single source. */
+#app .grid,#app .grid.g2,#app .grid.g3,#app .grid.g4{
+  gap:var(--aq-gap)!important;row-gap:var(--aq-gap)!important;column-gap:var(--aq-gap)!important}
 </style></html>
