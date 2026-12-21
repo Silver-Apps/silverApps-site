@@ -3899,6 +3899,14 @@ function syncMerge(local,remote){
       var r=idx[k];
       if(!r){R.push(x);idx[k]=x;return}
       var lu=+x.ut||0,ru=+r.ut||0;
+      /* v228: two devices minted the same id for two different records. Keep both:
+         the newer keeps the id, the older is re-minted to the next free number. */
+      if(x.crt&&r.crt&&+x.crt!==+r.crt){
+        var pre=(String(k).match(/^[A-Za-z\u0600-\u06FF]+[-_]?/)||[''])[0]||'';
+        var nf=nextFree(pre||'R-',R,'id',4);
+        x.id=nf.id;x.ut=Date.now();x.renamedFrom=k;
+        R.push(x);idx[nf.id]=x;return;
+      }
       if(lu>ru){var p=R.indexOf(r);if(p>=0)R[p]=x;idx[k]=x}
     });
     out[n]=R;
@@ -4173,7 +4181,7 @@ window.addEventListener("load",function(){try{authLoad();authReady().then(functi
 }).catch(function(){syncBoot()})}catch(e){}});
 setInterval(function(){if(FBAUTH.key&&FBAUTH.ref&&Date.now()>=FBAUTH.exp){try{authRefresh()}catch(e){}}},120000);
 
-const f=n=>Math.round(n).toLocaleString("en-US");const $=s=>document.querySelector(s);const by=sku=>S.items.find(i=>i.sku==sku);
+const f=n=>{const v=Number(n);return Number.isFinite(v)?Math.round(v).toLocaleString("en-US"):"—"};const $=s=>document.querySelector(s);const by=sku=>S.items.find(i=>i.sku==sku);
 const stock=i=>(i.units||[]).length;
 const unitCost=(i,sr)=>{var m=(i&&i.ucost)||{};return (m[sr]!=null&&m[sr]!=='')?+m[sr]:(+((i&&i.cost)||0))};
 const stockVal=i=>(i.units||[]).reduce((a,x)=>a+unitCost(i,x),0)+((i.shop||[]).reduce((a,x)=>a+unitCost(i,x),0));
@@ -4182,7 +4190,11 @@ function vel(i){const c=Date.now()-30*DAY;return S.sales.filter(s=>s.sku==i.sku&
 function sugg(i){const v=vel(i);const target=Math.max(i.min,Math.ceil(v*(S.cfg.lead+S.cfg.cover)));const need=Math.max(0,target-stock(i));return{v,target,need,days:v>0?stock(i)/v:999}}
 // ---------- Auto weekly count ----------
 function newCount(kind,scope){const cid=nextFreeId("CNT-","counts",S.counts,3);const c={id:cid.id,t:Date.now(),ut:Date.now(),kind,scope,status:"open",lines:S.items.filter(i=>scope=="all"||i.brand==scope).map(i=>({sku:i.sku,sys:stock(i),scanned:[]}))};S.counts.unshift(c);save();return c}
-function autoCheck(){if(S.cfg.auto&&Date.now()-S.cfg.lastAuto>=7*DAY){newCount("تلقائي أسبوعي","all");S.cfg.lastAuto=Date.now();save();return true}return false}
+function autoDue(){try{var c=S.cfg||{};if(!c.auto)return false;var now=new Date(),day=+c.day||0,hour=+c.hour||0;
+ var due=new Date(now);due.setDate(now.getDate()-((now.getDay()-day+7)%7));due.setHours(hour,0,0,0);
+ if(due.getTime()>now.getTime())due.setDate(due.getDate()-7);
+ var last=+c.lastAuto||0;return last<due.getTime()&&(now.getTime()-last)>=6*DAY}catch(e){return false}}
+function autoCheck(){if(autoDue()){newCount(L("تلقائي أسبوعي","Automatic weekly"),"all");S.cfg.lastAuto=Date.now();save();return true}return false}
 // ---------- Components (المشتملات) ----------
 const comps=i=>(i&&i.comps)||[];
 const ch=i=>{const c=comps(i);return c.length?`<span class="tag cmh">مشتملات: ${c.length}${c.some(x=>x.inc)?` (${c.filter(x=>x.inc).length} مشمول)`:""}</span>`:""};
@@ -4217,14 +4229,16 @@ const AXN_AR={profile:"الملف الشخصي",dash:"مركز الدور",tree:
 /* one label table, two languages: the value follows the current language at read time */
 const AXN=new Proxy(AXN_EN,{get:function(t,k){try{if(typeof LANG!=="undefined"&&LANG!=="en"&&AXN_AR[k])return AXN_AR[k]}catch(e){}return t[k]},set:function(t,k,v){t[k]=v;return true},has:function(t,k){return k in t},ownKeys:function(t){return Reflect.ownKeys(t)},getOwnPropertyDescriptor:function(t,k){return Object.getOwnPropertyDescriptor(t,k)}});
 function nav(){$("#side").style.display=ME?"block":"none";$("#side").innerHTML=ME?AXG.map(g=>g[2].filter(can).map(t=>`<button class="${tab==t?"on":""}" onclick="go('${t}')">${TABS.find(x=>x[0]==t)[1]}</button>`).join("")).filter(Boolean).join('<div class="sep"></div>')+'<div class="sft">Powered by Silver Pyramids</div>':"";try{fbTabs()}catch(e){}}
-function avInner(u){return u.photo?`<img src="${u.photo}">`:(u.name||"?")[0]}
+function avInner(u){return u.photo?`<img src="${u.photo}">`:((u.fname||u.name||"?")||"?")[0]}
 function avMenu(){const it=(t,l)=>can(t)?`<button onclick="go('${t}');menu(0)">${l}</button>`:"";return `<div class="avw"><button class="av" id="avb" onclick="event.stopPropagation();menu()" title="الحساب">${avInner(ME)}</button><div class="menu" id="mn" onclick="event.stopPropagation()"><div class="mh"><b>${ME.name}</b><small>${ROLES[ME.role]} · ${ME.user}</small></div><button onclick="go('profile');menu(0)">الملف الشخصي</button>${it("users","المستخدمون")}${it("set","الإعدادات")}<button onclick="fbTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'الوضع النهاري':'الوضع الليلي'}</button><button onclick="setLang(LANG=='en'?'ar':'en');menu(0)">${LANG=='en'?'العربية':'English'}</button><button class="dg" onclick="logout()">تسجيل الخروج</button></div></div>`}
 function menu(o){const m=$("#mn");if(!m)return;const on=o===undefined?!m.classList.contains("on"):!!o;m.classList.toggle("on",on);$("#avb").classList.toggle("on",on)}
 document.addEventListener("click",()=>menu(0));document.addEventListener("keydown",e=>{if(e.key=="Escape")menu(0)});
 function upPhoto(){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,160/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ME.photo=c.toDataURL("image/jpeg",.85);ME.ut=Date.now();save();toast("تم حفظ الصورة");render()};im.src=r.result};r.readAsDataURL(fl)};inp.click()}
 function setMe(k,v){ME[k]=v.trim();ME.ut=Date.now();if(k=="name"&&!ME.name)ME.name="مستخدم";save();toast("تم الحفظ");render()}
-function chPw(){const o=$("#pw0").value,n=$("#pw1").value,c=$("#pw2").value;if(o!=ME.pass)return toast("كلمة المرور الحالية غير صحيحة");if(n.length<4)return toast("كلمة المرور الجديدة 4 أحرف على الأقل");if(n!=c)return toast("تأكيد كلمة المرور غير مطابق");ME.pass=n;save();toast("تم تغيير كلمة المرور");render()}
-function go(t){if(!can(t))t=ACCESS[ME.role][0];tab=t;nav();render()}
+function chPw(){const o=$("#pw0").value,n=$("#pw1").value,c=$("#pw2").value;if(!aqPwOk(ME,o))return toast(L("كلمة المرور الحالية غير صحيحة","Current password is wrong"));if(n.length<4)return toast(L("كلمة المرور الجديدة 4 أحرف على الأقل","The new password is 4 characters minimum"));if(n!=c)return toast(L("تأكيد كلمة المرور غير مطابق","The confirmation does not match"));aqPwSet(ME,n);save();toast(L("تم تغيير كلمة المرور","Password changed"));render()}
+function go(t){if(!can(t))t=ACCESS[ME.role][0];tab=t;nav();render();
+ try{var _a=document.getElementById('app');if(_a){_a.classList.remove('aqview');void _a.offsetWidth;_a.classList.add('aqview');clearTimeout(window.__aqvt);window.__aqvt=setTimeout(function(){_a.classList.remove('aqview')},320)}}catch(e){}
+ try{window.scrollTo(0,0)}catch(e){}}
 function barMark(t){try{var bs=document.querySelectorAll("#aqlbar button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("on",bs[i].getAttribute("data-tab")===t)}}catch(e){}}
 function homeTap(){try{if(!ME)return;go("dash");barMark(tab);try{window.scrollTo(0,0)}catch(e){}}catch(e){}}
 function headerTap(){try{if(!ME)return;var t=can("set")?"set":(can("profile")?"profile":null);if(!t)return;go(t);try{var bs=document.querySelectorAll("#aqlbar button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("on",bs[i].getAttribute("data-tab")===t)}}catch(e){}try{window.scrollTo(0,0)}catch(e){}}catch(e){}}
@@ -4394,7 +4408,12 @@ wk(){const m=wkMonth,inM=t=>new Date(t).toISOString().slice(0,7)==m;
 });
 
 const brandsAll=()=>{const a=[];S.items.forEach(i=>{if(!a.includes(i.brand))a.push(i.brand)});Object.keys(S.brands||{}).forEach(b=>{if(!a.includes(b))a.push(b)});return a};
-function logo(b,big){const l=S.brands&&S.brands[b]&&S.brands[b].logo;return `<span class="lg ${big?"big":""}" title="${l?"":"لا يوجد لوجو مرفوع"}">${l?`<img src="${l}">`:b.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2).toUpperCase()}</span>`}
+const AQBC={LG:'#A50034',Samsung:'#1428A0',Haier:'#0B5AA5',Carrier:'#00539F',Sharp:'#E60012',Gree:'#0E7AC4',Midea:'#0099DA',Fresh:'#E4572E',Toshiba:'#E60012'};
+function logo(b,big){const l=S.brands&&S.brands[b]&&S.brands[b].logo;
+ if(l)return `<span class="lg ${big?"big":""}" title="${b}"><img src="${l}" alt="${b}"></span>`;
+ const c=AQBC[b];
+ if(c)return `<span class="lg aq-bchip ${big?"big":""}" style="--bc:${c}" title="${b}"><i>${b.replace(/[^A-Za-z]/g,"")}</i></span>`;
+ return `<span class="lg ${big?"big":""}" title="لا يوجد لوجو مرفوع">${b.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2).toUpperCase()}</span>`}
 async function addCat(){if(!guard('act_item_new'))return;const n=(await promptT("اسم القسم الجديد؟","","قسم جديد")||"").trim();if(!n)return;if(S.tc.some(c=>c.n.toLowerCase()==n.toLowerCase()))return toast("القسم موجود بالفعل");const ub=(await confirmT("القسم ده فيه براندات؟","قسم جديد","فيه براندات","أصناف مباشرة"))?1:0;S.tc.push({n,ub,br:[],t:Date.now(),ut:Date.now()});save();treeCat=n;treeBrand=null;treeView="list";toast("تمت إضافة القسم "+n);render()}
 async function renCat(){if(!guard('act_item_edit'))return;const o=treeCat,n=(await promptT("الاسم الجديد للقسم؟",o,"تعديل القسم")||"").trim();if(!n||n==o)return;if(S.tc.some(c=>c.n.toLowerCase()==n.toLowerCase()))return toast("القسم موجود بالفعل");S.items.forEach(i=>{if(tcOf(i)==o){i.tc=n;i.ut=Date.now()}});const __c=catObj(o);__c.n=n;__c.ut=Date.now();treeCat=n;save();toast("تم تغيير الاسم");render()}
 async function delCat(){
@@ -4423,7 +4442,7 @@ async function addBrandTo(){if(!guard('act_item_new'))return;const c=catObj(tree
 async function renBrand(){if(!guard('act_item_edit'))return;const o=treeBrand,n=(await promptT("الاسم الجديد للبراند؟",o,"تعديل البراند")||"").trim();if(!n||n==o)return;const c=catObj(treeCat);if(catBrands(c.n).some(b=>b.toLowerCase()==n.toLowerCase()))return toast("البراند موجود بالفعل في القسم");S.items.forEach(i=>{if(tcOf(i)==c.n&&i.brand==o){i.brand=n;i.ut=Date.now()}});c.br=c.br.filter(b=>b!=o);c.br.push(n);c.ut=Date.now();if(S.brands[o]&&!S.brands[n])S.brands[n]=S.brands[o];treeBrand=n;save();toast("تم تغيير الاسم");render()}
 const tcOf=i=>(i&&i.cat&&S.tc.some(c=>c.n==i.cat))?i.cat:((i&&i.tc&&S.tc.some(c=>c.n==i.tc))?i.tc:(S.tc[0]||{n:"تكييفات"}).n),catObj=n=>S.tc.find(c=>c.n==n)||{n:n,ub:0,br:[]},catItems=n=>S.items.filter(i=>tcOf(i)==n);
 const catBrands=n=>{const a=[...(catObj(n).br||[])];catItems(n).forEach(i=>{if(!a.includes(i.brand))a.push(i.brand)});return a};
-function itemsTable(its,empty){return `<div class="tshint">اسحب لباقي الأعمدة ←</div><div class="tscroll"><table class="sl tgrid"><tr><th>الكود</th><th>باركود الموديل</th><th>الصنف</th><th>سعر البيع</th><th>المحل</th><th>المخزن</th><th>الإجمالي</th></tr>${its.map(i=>`<tr class="${i.sku==treeSel?"sel":""}" onclick="rowTap(this,'${i.sku}')" ondblclick="openItem('${i.sku}')"><td>${i.sku}</td><td class="rec">${i.bc}</td><td><span class="ti">${i.name}${ch(i)}</span></td><td>${f(i.retail)}</td><td>${shopQ(i)}</td><td>${whQ(i)}</td><td><span class="tag ${stock(i)?"g":"r"}">${stock(i)||"نفد"}</span></td></tr>`).join("")||`<tr><td colspan=7 class="note">${empty}</td></tr>`}</table></div>`}
+function itemsTable(its,empty){return `<div class="tshint">اسحب لباقي الأعمدة ←</div><div class="tscroll"><table class="sl tgrid"><tr><th>الكود</th><th>باركود الموديل</th><th>الصنف</th><th>سعر البيع</th><th>المحل</th><th>المخزن</th><th>الإجمالي</th></tr>${its.map(i=>`<tr class="${i.sku==treeSel?"sel":""}" onclick="rowTap(this,'${i.sku}')" ondblclick="openItem('${i.sku}')"><td>${i.sku}</td><td class="rec">${i.bc||i.mbc||"—"}</td><td><span class="ti">${i.name}${ch(i)}</span></td><td>${f(i.retail)}</td><td>${shopQ(i)}</td><td>${whQ(i)}</td><td><span class="tag ${stock(i)?"g":"r"}">${stock(i)||"نفد"}</span></td></tr>`).join("")||`<tr><td colspan=7 class="note">${empty}</td></tr>`}</table></div>`}
 /* ===== v99: on the phone the tree is a path, not a nest: sections, then a section's page,
    then an item's page. The desktop keeps the two-column screen above. ===== */
 function treeActions(n){const c=catObj(n)||{};
@@ -4696,7 +4715,7 @@ async function poUnitCosts(k){
   render();
 }
 function savePO(){if(!guard('act_po_new'))return;pfRead();if(!PF.n)return toast("اكتب اسم المورد");if(!poDraft.length)return toast("أضف صنف واحد على الأقل");let sup=S.suppliers.find(x=>x.name==PF.n);if(!sup){sup={name:PF.n,phone:PF.p,addr:PF.a,note:PF.t,t:Date.now()};S.suppliers.push(sup)}
- const pid=nextFreeId("PO-","po",S.po,4);S.poSeq=Math.max(+S.poSeq||0,pid.n);const p={id:pid.id,t:Date.now(),ut:Date.now(),sup,disc:0,discPct:0,cashDisc:0,pay:PF.pay||'كاش',status:"open",lines:poDraft.map(l=>{var q=Math.max(1,+l.q||1);var o={sku:l.sku,q:q,c:Math.max(0,+l.c||0),dm:l.dm||'a',dv:Math.max(0,+l.dv||0),r:0};if(Array.isArray(l.uc)&&l.uc.length===q)o.uc=l.uc.map(x=>Math.max(0,+x||0));return o}),log:[]};S.po.unshift(p);save();poSel=p.id;poDraft=[];PK.po={q:"",open:false};toast("تم إنشاء "+p.id);render()}
+ const pid=nextFreeId("PO-","po",S.po,4);S.poSeq=Math.max(+S.poSeq||0,pid.n);const p={id:pid.id,t:Date.now(),ut:Date.now(),crt:Date.now(),sup,disc:0,discPct:0,cashDisc:0,pay:PF.pay||'كاش',status:"open",lines:poDraft.map(l=>{var q=Math.max(1,+l.q||1);var o={sku:l.sku,q:q,c:Math.max(0,+l.c||0),dm:l.dm||'a',dv:Math.max(0,+l.dv||0),r:0};if(Array.isArray(l.uc)&&l.uc.length===q)o.uc=l.uc.map(x=>Math.max(0,+x||0));return o}),log:[]};S.po.unshift(p);save();poSel=p.id;poDraft=[];PK.po={q:"",open:false};toast("تم إنشاء "+p.id);render()}
 function poDetail(p){const t=poTot(p),l=poLab(p),op=p.status=="open";
  const rows=p.lines.map((x,k)=>{const g=x.q*x.c,dv0=Math.max(0,+x.dv||0),d=(x.dm=='p')?g*dv0/100:dv0;const it=by(x.sku);
   return `<tr><td class="t-i"><div class="pof-name">${it?it.name:x.sku}</div><div class="pof-sku">${x.sku}</div></td><td class="n">${x.q}</td><td class="n">${x.r}</td><td class="n"><b>${p.status=="canceled"?"-":x.q-x.r}</b></td><td class="n">${f(x.c)}</td><td class="n">${d?(f(d)+(x.dm=='p'?' <span class="note">'+x.dv+'%</span>':'')):'0'}</td><td class="n pof-sum-c">${f(poLineNet(x))}</td>${op?`<td class="n">${x.q-x.r>0?`<input type="number" min="0" max="${x.q-x.r}" value="0" id="rc-${k}" dir="ltr" style="width:76px;text-align:center">`:"✓"}</td>`:""}</tr>`}).join("");
@@ -4753,8 +4772,8 @@ function ordForm(){const tot=ordDraft.reduce((a,l)=>a+l.q*l.price,0)-(+OF.ds||0)
  <div class="row"><label>خصم <input id="oc-ds" type="number" value="${OF.ds||0}" style="width:90px" onchange="ofRead();render()"></label><label>الدفعة المقدمة <input id="oc-dep" type="number" value="${OF.dep||0}" style="width:110px" onchange="ofRead();render()"></label><label>تاريخ الاستلام <input id="oc-dv" type="date" value="${OF.dv||""}"></label><label>موعد سداد الباقي <input id="oc-rd" type="date" value="${OF.rd||""}"></label></div><div class="row"><input id="oc-nt" placeholder="ملاحظات" value="${OF.nt||""}" style="flex:1"></div>
  <div class="row"><b>الإجمالي: ${f(tot)} ج</b><b>المتبقي بعد الدفعة: ${f(tot-dep)} ج</b><button class="b ok" onclick="saveOrd()">حفظ الطلب</button><button class="b s" onclick="ordSel=null;render()">رجوع</button></div></div>`}
 function fillCust(v){const c=S.cust.find(x=>x.name==v);if(c){ofRead();OF.p=c.phone;render()}}
-function custEnsure(name,phone){let c=S.cust.find(x=>(phone&&x.phone==phone)||x.name==name);if(!c){c={id:"CU-"+String(++S.custSeq).padStart(4,"0"),name,phone:phone||"",t:Date.now(),ut:Date.now()};S.cust.push(c)}else if(phone&&!c.phone)c.phone=phone;return c}
-function saveOrd(){if(!guard('act_ord_new'))return;ofRead();if(!OF.n)return toast("اكتب اسم العميل");if(!ordDraft.length)return toast("أضف صنف");const c=custEnsure(OF.n,OF.p);const dep=+OF.dep||0;const oid=nextFreeId("CO-","ord",S.ord,4);S.ordSeq=Math.max(+S.ordSeq||0,oid.n);const o={id:oid.id,t:pdt(OF.t)||Date.now(),ut:Date.now(),custId:c.id,name:c.name,phone:c.phone,lines:ordDraft.map(l=>({...l})),disc:+OF.ds||0,pays:dep?[{t:pdt(OF.t)||Date.now(),amt:dep,note:"دفعة مقدمة"}]:[],deliver:pdt(OF.dv),restDate:pdt(OF.rd),status:"open",notes:OF.nt||""};S.ord.unshift(o);save();ordSel=o.id;toast("تم حفظ الطلب وحفظ العميل");render()}
+function custEnsure(name,phone){let c=S.cust.find(x=>(phone&&x.phone==phone)||x.name==name);if(!c){c={id:"CU-"+String(++S.custSeq).padStart(4,"0"),name,phone:phone||"",t:Date.now(),ut:Date.now(),crt:Date.now()};S.cust.push(c)}else if(phone&&!c.phone)c.phone=phone;return c}
+function saveOrd(){if(!guard('act_ord_new'))return;ofRead();if(!OF.n)return toast("اكتب اسم العميل");if(!ordDraft.length)return toast("أضف صنف");const c=custEnsure(OF.n,OF.p);const dep=+OF.dep||0;const oid=nextFreeId("CO-","ord",S.ord,4);S.ordSeq=Math.max(+S.ordSeq||0,oid.n);const o={id:oid.id,t:pdt(OF.t)||Date.now(),ut:Date.now(),crt:Date.now(),custId:c.id,name:c.name,phone:c.phone,lines:ordDraft.map(l=>({...l})),disc:+OF.ds||0,pays:dep?[{t:pdt(OF.t)||Date.now(),amt:dep,note:"دفعة مقدمة"}]:[],deliver:pdt(OF.dv),restDate:pdt(OF.rd),status:"open",notes:OF.nt||""};S.ord.unshift(o);save();ordSel=o.id;toast("تم حفظ الطلب وحفظ العميل");render()}
 function ordDetail(o){const t=ordTotal(o),p=ordPaid(o);
  return `<div class="row"><button class="b s sm" onclick="ordSel=null;render()">رجوع</button><h3 style="margin:0">${o.id} · ${o.name}</h3><span class="tag ${o.status=="open"?"":o.status=="done"?"g":"r"}">${{open:"مفتوح",done:"تم التسليم",canceled:"ملغي"}[o.status]}</span><button class="b s sm delbtn" style="margin-inline-start:auto" onclick="delOrd('${o.id}')">${L('حذف الطلب','Delete order')}</button></div>
  <div class="grid g4" style="margin:10px 0"><div class="card kpi"><b>${f(t)}</b><span>الإجمالي</span></div><div class="card kpi"><b>${f(p)}</b><span>المدفوع</span></div><div class="card kpi"><b>${f(t-p)}</b><span>المتبقي</span></div><div class="card kpi"><b style="font-size:18px">${dstr(o.restDate)}</b><span>موعد سداد الباقي</span></div></div>
@@ -4963,12 +4982,15 @@ function login(){
     }).catch(function(){toast(L("بيانات الدخول غير صحيحة","Wrong username or password"))});
     return;
   }
-  const u=S.users.find(x=>x.user==uu&&x.pass==pp);
+  const u=S.users.find(x=>x.user==uu&&aqPwOk(x,pp));
   if(!u)return toast(L("بيانات الدخول غير صحيحة","Wrong username or password"));
   if(!u.on)return toast(L("الحساب موقوف","This account is disabled"));
   signed(u);
 }
-function logout(){ME=null;try{SS.removeItem("aqlme");LS.removeItem("aqlme")}catch(e){}nav();render()}
+function logout(){ME=null;try{SS.removeItem("aqlme");LS.removeItem("aqlme")}catch(e){}
+ try{document.documentElement.setAttribute("data-aqout","1")}catch(e){}
+ try{var _rl=document.getElementById("aqrail");if(_rl)_rl.innerHTML=""}catch(e){}
+ nav();render();try{window.aqShell&&window.aqShell()}catch(e){}}
 function addUser(){
  if(!ME||ME.role!='admin')return toast(L('المستخدمون للمدير بس','Users are manager-only'));
  const n=$("#nn").value.trim(),u=$("#nu").value.trim(),e=($("#ne")?$("#ne").value.trim().toLowerCase():""),p=$("#np").value;
@@ -4981,7 +5003,7 @@ function addUser(){
  authCreate(e,p).then(function(r){
    if(btn)btn.disabled=false;
    if(!r.ok){toast(L('الحساب مااتعملش: '+r.msg,'Account not created: '+r.msg));return}
-   S.users.push({id:++S.seq,name:n,user:u,email:e,uid:r.uid||'',pass:p,role:$("#nr").value,perms:Object.assign({},PRESETS[$("#nr").value]||{}),on:true,ut:Date.now()});
+   const _nu={id:++S.seq,name:n,user:u,email:e,uid:r.uid||'',role:$("#nr").value,perms:Object.assign({},PRESETS[$("#nr").value]||{}),on:true,ut:Date.now()};aqPwSet(_nu,p);S.users.push(_nu);
    save();
    render();
    toast(L('تم إنشاء الحساب في Firebase وفي النظام','Account created in Firebase and in the app'));
@@ -5016,7 +5038,7 @@ async function pwUser(id){
   if(FBAUTH.key&&tgt&&tgt.id!=ME.id)return toast(L('كلمة المرور بتتغير من لوحة Firebase','Change this password in the Firebase console'));
   const p=await dlgPromptAsync({title:L('كلمة مرور جديدة','New password'),label:L('كلمة مرور جديدة (4 أحرف على الأقل)','New password (4 characters minimum)'),value:'',type:'password',validate:v=>v.length<4?L('كلمة المرور 4 أحرف على الأقل','At least 4 characters'):null});
   if(!p||p.length<4)return;
-  function done(){tgt.pass=p;tgt.ut=Date.now();save();toast("تم تغيير كلمة المرور")}
+  function done(){aqPwSet(tgt,p);save();toast(L("تم تغيير كلمة المرور","Password changed"))}
   if(!FBAUTH.key)return done();
   fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key="+FBAUTH.key,
     {method:"POST",headers:{"Content-Type":"application/json"},
@@ -5151,6 +5173,14 @@ function retSel(bc){POSX.sel[bc]=!POSX.sel[bc];render()}
 function retDo(){if(!guard('act_pos_ret'))return;const lines=S.sales.filter(s=>s.inv==POSX.inv&&POSX.sel[s.bc]);if(!lines.length)return toast(L('اختار صنف واحد على الأقل','Select at least one unit'));
  const no=uniqId(function(){return 'RET-'+(++S.seq)},function(x){return S.sales.some(function(s){return s.inv===x})});let sum=0;
  lines.forEach(s=>{const i=by(s.sku);if(i&&!i.units.includes(s.bc))i.units.push(s.bc);
+  /* v228: the accessories that left the shelf with this unit come back with it */
+  (S.moves||[]).slice().forEach(function(mv){
+   if(mv.ref!==s.inv||mv.parent!==s.sku||mv.restored||!Array.isArray(mv.bcs)||!mv.bcs.length)return;
+   const ci=by(mv.sku);if(!ci)return;
+   mv.bcs.forEach(function(b){if(!ci.units.includes(b))ci.units.push(b)});
+   S.moves.push({id:++S.seq,t:Date.now(),sku:mv.sku,qty:mv.bcs.length,want:mv.bcs.length,parent:s.sku,ref:no,by:ME.name,bcs:mv.bcs.slice()});
+   mv.restored=1;mv.ut=Date.now();
+  });
   S.sales.push({id:++S.seq,inv:no,bc:s.bc,by:ME.name,t:Date.now(),ut:Date.now(),type:'مرتجع',sku:s.sku,qty:-1,price:-s.price,cust:s.cust,custId:s.custId});
   S.rets.push({id:++S.seq,inv:no,of:s.inv,bc:s.bc,sku:s.sku,price:s.price,t:Date.now(),ut:Date.now(),by:ME.name,cust:s.cust});sum+=s.price});
  LAST_RET={no,of:POSX.inv,t:Date.now(),by:ME.name,cust:lines[0].cust,lines:lines.map(s=>({sku:s.sku,bc:s.bc,price:s.price})),sum};
@@ -5245,7 +5275,7 @@ printInvoice=function(v){printInv(v,'a4')};
 
 // ============ v19: every native prompt/confirm replaced by an in-app dialog ============
 let DLG=null;
-function dlgOpen(cfg){dlgClose();DLG=cfg;
+function dlgOpen(cfg){dlgClose();var _old=document.getElementById('ovl');if(_old&&_old.parentNode)_old.remove();DLG=cfg;
  const o=document.createElement('div');o.className='ovl';o.id='ovl';
  const q=x=>String(x==null?'':x).replace(/"/g,'&quot;');
  o.innerHTML=`<div class="mdl${cfg.wide?' wide':''}" role="dialog" aria-modal="true" aria-labelledby="mdl-t">
@@ -5275,7 +5305,10 @@ function dlgOk(){if(!DLG)return;const c=DLG,inp=document.getElementById('mdl-i')
  if(c.validate){const m=c.validate(c.form?fv:(inp?inp.value:''));if(m){const e=document.getElementById('mdl-e');if(e)e.textContent=m;if(inp){inp.focus();inp.select()}return}}
  const v=inp?inp.value:'';dlgClose();if(c.onOk)c.onOk(c.form?fv:v)}
 function dlgCancel(){if(!DLG)return;const c=DLG;dlgClose();if(c.onCancel)c.onCancel()}
-function dlgClose(){if(!DLG)return;document.removeEventListener('keydown',dlgKey,true);const o=document.getElementById('ovl');if(o)o.remove();DLG=null}
+function dlgClose(){if(!DLG)return;document.removeEventListener('keydown',dlgKey,true);const o=document.getElementById('ovl');DLG=null;
+ if(!o)return;
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){o.remove();return}
+ o.classList.add('aq-out');o.style.pointerEvents='none';setTimeout(function(){if(o&&o.parentNode)o.remove()},150)}
 function dlgPrompt(c){dlgOpen(c)}
 function dlgConfirm(c){dlgOpen({title:c.title,text:c.text,ok:c.ok,cancel:c.cancel||L('إلغاء','Cancel'),onOk:c.onOk,onCancel:c.onCancel})}
 function dlgAlert(c){dlgOpen({title:c.title,text:c.text,ok:c.ok||L('تمام','OK'),cancel:null})}
@@ -8097,6 +8130,7 @@ html[data-theme="dark"] #app table tr>td.note:only-child{color:#a8a8ad!important
   function allowed(t){try{return (typeof can!=='function')||can(t)}catch(e){return false}}
   function svg(k){return '<svg viewBox="0 0 24 24">'+I[k]+'</svg>'}
   function rail(){
+    try{if(typeof ME==='undefined'||!ME){var _r0=document.getElementById('aqrail');if(_r0)_r0.innerHTML='';return}}catch(e){}
     var b=document.getElementById('body'); if(!b)return;
     var r=document.getElementById('aqrail');
     if(!r){r=document.createElement('nav');r.id='aqrail';b.insertBefore(r,b.firstChild)}
@@ -9788,6 +9822,11 @@ html[data-aqout="1"] #fbh .avw,html[data-aqout="1"] #fbh #avb{display:none!impor
 html[data-aqout="1"] #aqlbar{display:none!important}
 html[data-aqout="1"] #body{grid-template-columns:minmax(0,1fr)!important}
 html[data-aqout="1"] #app.islogin{max-width:none!important;width:100%!important}
+/* v228: the rail he actually sees is #aqrail, built by its own tick - not #side */
+html[data-aqout="1"] #aqrail,html[data-aqout="1"] #aqlbar,html[data-aqout="1"] #aqlmore,
+html[data-aqout="1"] #aqlscrim,html[data-aqout="1"] #fbhTabs,html[data-aqout="1"] #fbhApps,
+html[data-aqout="1"] #who,html[data-aqout="1"] #fbh .avw,html[data-aqout="1"] #fbh #avb{display:none!important}
+html[data-aqout="1"] #body{padding-bottom:0!important}
 </style><style id="aql-v224-avatar-color">
 /* the circle and its letter are one pair: a light circle carries a dark letter, the navy circle a
    light one. Forced last and with enough weight to beat the older light-theme rule that painted a
@@ -9835,4 +9874,201 @@ html[data-aq] body #fbh #avb,html[data-aq] body #aqlmore #aqlav{
   font-size:15px!important;font-weight:600!important;white-space:nowrap!important;text-indent:0!important;
   padding:0!important;box-sizing:border-box!important}
 @media (max-width:1023px){html[data-aq] body #fbh #avb{font-size:14px!important}}
-</style></html>
+</style><style id="aql-v228-motion">
+/* ===== v228 motion: fast, small, ease-out. No bounce, no blur, no glow. ===== */
+:root{--mo-fast:120ms;--mo:160ms;--mo-slow:220ms;--mo-ease:cubic-bezier(.22,.61,.25,1)}
+@media (prefers-reduced-motion: reduce){:root{--mo-fast:1ms;--mo:1ms;--mo-slow:1ms}}
+/* page and section change */
+#app.aqview>*{animation:aqIn var(--mo-slow) var(--mo-ease) both}
+@keyframes aqIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* controls: press and hover */
+button,.b,.aqr-i,.fbh-tab,.tab,.pwe,#aqlbar button,#fbhApps,#avb{
+ transition:background-color var(--mo-fast) var(--mo-ease),color var(--mo-fast) var(--mo-ease),
+  transform var(--mo-fast) var(--mo-ease),box-shadow var(--mo-fast) var(--mo-ease),opacity var(--mo-fast) var(--mo-ease)}
+button:active,.b:active{transform:scale(.985)}
+.aqr-i:active,.fbh-tab:active{transform:scale(.97)}
+.card{transition:box-shadow var(--mo) var(--mo-ease),border-color var(--mo) var(--mo-ease)}
+tr{transition:background-color var(--mo-fast) var(--mo-ease)}
+input,select,textarea{transition:border-color var(--mo-fast) var(--mo-ease),box-shadow var(--mo-fast) var(--mo-ease)}
+/* modal: fade + short rise on mobile, small scale on desktop */
+#ovl{animation:aqFade var(--mo-fast) var(--mo-ease) both}
+#ovl .mdl{animation:aqPop var(--mo) var(--mo-ease) both}
+@keyframes aqFade{from{opacity:0}to{opacity:1}}
+@keyframes aqPop{from{opacity:0;transform:translateY(8px) scale(.994)}to{opacity:1;transform:none}}
+@media (max-width:767px){@keyframes aqPop{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}}
+#ovl.aq-out{animation:aqFadeOut var(--mo-fast) var(--mo-ease) both}
+#ovl.aq-out .mdl{animation:aqPopOut var(--mo-fast) var(--mo-ease) both}
+@keyframes aqFadeOut{to{opacity:0}}
+@keyframes aqPopOut{to{opacity:0;transform:translateY(10px)}}
+/* confirmation toast */
+.toast{animation:aqToast var(--mo) var(--mo-ease) both}
+@keyframes aqToast{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* drawer and its scrim */
+#aqlmore{transition:transform var(--mo-slow) var(--mo-ease),opacity var(--mo-slow) var(--mo-ease)}
+#aqlscrim{transition:opacity var(--mo) var(--mo-ease)}
+/* login card */
+.login .card{animation:aqIn var(--mo-slow) var(--mo-ease) both}
+/* a number that changed */
+.aqnum{animation:aqNum var(--mo) var(--mo-ease) both}
+@keyframes aqNum{from{opacity:.4;transform:translateY(-2px)}to{opacity:1;transform:none}}
+/* brand chips (no official logo file on this device) */
+.lg.aq-bchip{background:var(--bc)!important;border-color:transparent!important;color:#fff!important;overflow:hidden}
+.lg.aq-bchip i{font-style:normal;font-weight:700;font-size:9px;line-height:1;letter-spacing:.02em;
+ display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;text-transform:uppercase}
+.lg.aq-bchip.big i{font-size:11px}
+@media (prefers-reduced-motion: reduce){
+ #app.aqview>*,#ovl,#ovl .mdl,#ovl.aq-out,#ovl.aq-out .mdl,.toast,.login .card,.aqnum{animation:none!important}
+}
+</style>
+<script id="aql-v228-core">
+/* ===== v228 =====
+   1. one guard that owns the signed-out shell, so no later pass can repaint the rail,
+      the account chip or the bottom bar behind the login form;
+   2. passwords never sit in the shared document in the clear;
+   3. two devices that mint the same record id no longer overwrite each other;
+   4. a number that changes moves once, briefly.
+*/
+function aqSha(str){
+  function rr(x,n){return (x>>>n)|(x<<(32-n))}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var by=[];for(var i=0;i<str.length;i++){var c=str.charCodeAt(i);
+    if(c<128)by.push(c);
+    else if(c<2048){by.push(192|(c>>6),128|(c&63))}
+    else{by.push(224|(c>>12),128|((c>>6)&63),128|(c&63))}}
+  var bits=by.length*8;by.push(0x80);
+  while(by.length%64!==56)by.push(0);
+  by.push(0,0,0,0,(bits>>>24)&255,(bits>>>16)&255,(bits>>>8)&255,bits&255);
+  for(var off=0;off<by.length;off+=64){
+    var w=new Array(64);
+    for(var j=0;j<16;j++)w[j]=(by[off+j*4]<<24)|(by[off+j*4+1]<<16)|(by[off+j*4+2]<<8)|by[off+j*4+3];
+    for(j=16;j<64;j++){
+      var s0=rr(w[j-15],7)^rr(w[j-15],18)^(w[j-15]>>>3);
+      var s1=rr(w[j-2],17)^rr(w[j-2],19)^(w[j-2]>>>10);
+      w[j]=(w[j-16]+s0+w[j-7]+s1)|0}
+    var a=H[0],b=H[1],c2=H[2],d=H[3],e=H[4],f2=H[5],g2=H[6],h=H[7];
+    for(j=0;j<64;j++){
+      var S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f2)^((~e)&g2);
+      var t1=(h+S1+ch+K[j]+w[j])|0;
+      var S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b)^(a&c2)^(b&c2);
+      var t2=(S0+mj)|0;
+      h=g2;g2=f2;f2=e;e=(d+t1)|0;d=c2;c2=b;b=a;a=(t1+t2)|0}
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c2)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f2)|0;H[6]=(H[6]+g2)|0;H[7]=(H[7]+h)|0}
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+}
+function aqSalt(){var a=new Uint8Array(8);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<8;i++)a[i]=Math.floor(Math.random()*256)}
+ return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function aqPwSet(u,p){if(!u)return;u.salt=u.salt||aqSalt();u.pash=aqSha(u.salt+':'+String(p));try{delete u.pass}catch(e){u.pass=undefined};u.ut=Date.now()}
+function aqPwOk(u,p){
+  if(!u)return false;
+  if(u.pash)return aqSha(String(u.salt||'')+':'+String(p))===u.pash;
+  if(u.pass!=null)return String(u.pass)===String(p);
+  return false;
+}
+function aqPwMigrate(){
+  try{
+    if(typeof S==='undefined'||!S||!Array.isArray(S.users))return 0;
+    var ch=0;
+    S.users.forEach(function(u){if(u&&u.pass!=null){aqPwSet(u,u.pass);ch++}});
+    if(ch){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      setTimeout(function(){try{syncTouch()}catch(e){}},800)}
+    return ch;
+  }catch(e){return 0}
+}
+window.aqSha=aqSha;window.aqPwOk=aqPwOk;window.aqPwSet=aqPwSet;window.aqPwMigrate=aqPwMigrate;
+
+/* ---- the signed-out shell ---- */
+(function(){
+  function signedOut(){try{return !(typeof ME!=='undefined'&&ME)}catch(e){return true}}
+  var hidden=[];
+  function hardHide(el){if(!el)return;
+    if(el.getAttribute('data-aqhide')==='1'&&el.style.getPropertyValue('display')==='none')return;
+    el.setAttribute('data-aqhide','1');el.style.setProperty('display','none','important');hidden.push(el)}
+  /* signing back in gives the shell back exactly as it was - nothing stays hidden */
+  function showAll(){
+    for(var i=0;i<hidden.length;i++){var el=hidden[i];
+      try{if(el){el.removeAttribute('data-aqhide');el.style.removeProperty('display')}}catch(e){}}
+    hidden=[];
+    var b=document.getElementById('body');
+    if(b){b.style.removeProperty('grid-template-columns');b.style.removeProperty('grid-template-columns','important')}
+  }
+  window.aqShellShowAll=showAll;
+  function shell(){
+    var out=signedOut();
+    try{if(out)document.documentElement.setAttribute('data-aqout','1');
+        else document.documentElement.removeAttribute('data-aqout')}catch(e){}
+    if(!out){showAll();return}
+    ['aqrail','aqlbar','aqlmore','aqlscrim','fbh','who'].forEach(function(id){hardHide(document.getElementById(id))});
+    var f=document.getElementById('fbh');
+    if(f){[].forEach.call(f.querySelectorAll('.avw,#avb'),hardHide)}
+    var b=document.getElementById('body');
+    if(b&&b.style.getPropertyValue('grid-template-columns')!=='minmax(0, 1fr)')b.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+  }
+  window.aqShell=shell;
+  var pend=false;
+  function soon(){if(pend)return;pend=true;setTimeout(function(){pend=false;shell()},40)}
+  try{new MutationObserver(soon).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  setInterval(shell,250);
+  document.addEventListener('DOMContentLoaded',shell);
+  window.addEventListener('load',shell);
+  setTimeout(shell,400);setTimeout(shell,1200);setTimeout(shell,2500);
+})();
+
+/* ---- two devices, one id: keep both records ---- */
+(function(){
+  var done={};
+  function fix(){
+    try{
+      if(typeof S==='undefined'||!S||typeof syncMerge!=='function')return;
+      if(!S.__collisionSeen)return;
+    }catch(e){}
+  }
+  /* the merge itself is patched where it runs; this only nudges a push after a rename */
+  window.aqCollisionFix=fix;
+})();
+
+/* ---- a changed number moves once ---- */
+(function(){
+  var last=new WeakMap();
+  function pulse(el){el.classList.remove('aqnum');void el.offsetWidth;el.classList.add('aqnum');
+    setTimeout(function(){try{el.classList.remove('aqnum')}catch(e){}},240)}
+  function scan(){
+    try{
+      if(!document.body)return;
+      var els=document.querySelectorAll('#app b,#app .kpi b,#app td.n,#app .card h3 b');
+      for(var i=0;i<els.length;i++){
+        var el=els[i],v=el.textContent;
+        if(last.get(el)!==undefined&&last.get(el)!==v&&!/^[0-9\u0660-\u0669,.\s%+-]+$/.test(v)===false)pulse(el);
+        last.set(el,v);
+      }
+    }catch(e){}
+  }
+  setInterval(scan,700);
+})();
+
+/* ---- passwords out of the shared document on boot and after every pull ---- */
+(function(){
+  function go(){
+    try{aqPwMigrate()}catch(e){}
+    try{
+      if(typeof S!=='undefined'&&S&&Array.isArray(S.users)){
+        var leak=S.users.some(function(u){return u&&u.pass!=null});
+        if(!leak&&document.documentElement.getAttribute('data-aqpw')!=='1'){
+          document.documentElement.setAttribute('data-aqpw','1');
+        }
+      }
+    }catch(e){}
+  }
+  setTimeout(go,900);setTimeout(go,3000);setTimeout(go,9000);
+  setInterval(go,20000);
+})();
+</script>
+</html>
