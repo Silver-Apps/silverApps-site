@@ -4633,11 +4633,12 @@ tree(){if(!S.tc||!S.tc.length){
  }
  if(!S.tc.length)return '<div class="card"><h3>الأقسام</h3><p class="note">مفيش أصناف على المخزن المشترك لسه.</p></div>';
  if(treeView=="item"&&treeSel&&by(treeSel)){const x=by(treeSel);treeCat=tcOf(x);treeBrand=(!window.matchMedia||!window.matchMedia("(max-width:899px)").matches)&&catBrands(treeCat).indexOf(x.brand)>=0?x.brand:null}
- if(!treeCat||!catObj(treeCat)){const f=treeBrand&&S.tc.find(c=>c.ub&&catBrands(c.n).includes(treeBrand));treeCat=f?f.n:S.tc[0].n}
+ if(treeCat&&!catObj(treeCat))treeCat=null;
+ if(!window.__treeInit){window.__treeInit=1;const f=treeBrand&&S.tc.find(c=>catBrands(c.n).includes(treeBrand));treeCat=f?f.n:S.tc[0].n}
  if(treeBrand&&catBrands(treeCat).indexOf(treeBrand)<0)treeBrand=null;
- const left=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">الأقسام والبراندات</h3><button class="b sm" onclick="addCat()">+ قسم</button></div>${S.tc.map((c,k)=>`<div class="brand ${c.n==treeCat&&!treeBrand?"on":""}" onclick="pickCat(${k})"><span class="lg">${c.n.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2)}</span><span class="n">${c.n}</span><span class="c">${catItems(c.n).length} صنف</span></div>`+(c.n==treeCat&&c.ub?catBrands(c.n).map((b,j)=>`<div class="brand sub ${b==treeBrand?"on":""}" onclick="pickBrand(${j})">${logo(b)}<span class="n">${b}</span><span class="c">${catItems(c.n).filter(i=>i.brand==b).length} موديل</span></div>`).join(""):"")).join("")}<p class="note hint">اضغط على قسم لعرض براندات أو أصناف القسم. دبل كليك على الصنف يفتح صفحة التعديل.</p></div>`;
+ const left=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">الأقسام والبراندات</h3><button class="b sm" onclick="addCat()">+ قسم</button></div>${S.tc.map((c,k)=>{const _bs=catBrands(c.n),_op=(c.n==treeCat);return `<div class="brand ${_op&&!treeBrand?"on":""}" tabindex="0" role="button" aria-expanded="${_op&&_bs.length?"true":"false"}" onclick="pickCat(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCat(${k})}"><span class="lg">${c.n.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2)}</span><span class="n">${c.n}</span><span class="c">${catItems(c.n).length} صنف${_bs.length?" · "+_bs.length+" براند":""}</span><span class="cv">${_bs.length?(_op?"▾":"▸"):""}</span></div>`+(_op&&_bs.length?_bs.map((b,j)=>`<div class="brand sub ${b==treeBrand?"on":""}" tabindex="0" role="button" aria-pressed="${b==treeBrand?"true":"false"}" onclick="pickBrand(${j})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickBrand(${j})}">${logo(b)}<span class="n">${b}</span><span class="c">${catItems(c.n).filter(i=>i.brand==b).length} موديل</span></div>`).join(""):"")}).join("")}<p class="note hint">اضغط على قسم لعرض براندات أو أصناف القسم. دبل كليك على الصنف يفتح صفحة التعديل.</p></div>`;
  if(window.matchMedia&&window.matchMedia("(max-width:899px)").matches)return treePhone();
- return `<div class="grid tg" style="grid-template-columns:minmax(230px,300px) 1fr"><div>${left}</div><div>${treeView=="item"&&treeSel&&by(treeSel)?treeItem(by(treeSel)):treeBrand?brandModels(treeBrand):catPane(treeCat)}</div></div>`},
+ return `<div class="grid tg" style="grid-template-columns:minmax(230px,300px) 1fr"><div>${left}</div><div>${treeView=="item"&&treeSel&&by(treeSel)?treeItem(by(treeSel)):treeBrand?brandModels(treeBrand):(treeCat?catPane(treeCat):`<div class="card"><p class="note">اختار قسم من القائمة على اليمين لعرض برانداته.</p></div>`)}</div></div>`},
 po(){if(poSel=="new")return poForm();const p=S.po.find(x=>x.id==poSel);if(p)return poDetail(p);
  return `<div class="row"><button class="b" onclick="newPO()">+ أمر شراء جديد</button><span class="note">لكل أمر رقم تسلسلي. الاستلام الجزئي يفضل مفتوح لحد ما يكتمل.</span></div><div class="card"><table><tr><th>الرقم</th><th>التاريخ</th><th>المورد</th><th>مطلوب</th><th>مستلم</th><th>متبقي</th><th>القيمة</th><th>الدفع</th><th>الحالة</th><th></th></tr>${S.po.map(p=>{const t=poTot(p),l=poLab(p);return`<tr><td><b>${p.id}</b></td><td>${dstr(p.t)}</td><td>${supNm(p)||'—'}</td><td>${t.q}</td><td>${t.r}</td><td>${p.status=="canceled"?"-":t.q-t.r}</td><td>${f(t.v)}</td><td>${p.pay||'-'}</td><td><span class="tag ${l[1]}">${l[0]}</span></td><td><button class="b s sm" onclick="poSel='${p.id}';render()">فتح</button></td></tr>`}).join("")}</table></div>`},
 ord(){if(ordSel=="new")return ordForm();const o=S.ord.find(x=>x.id==ordSel);if(o)return ordDetail(o);
@@ -4719,8 +4720,8 @@ async function delCat(){
   render();
 }
 function treeScrollTop(){if(window.matchMedia&&window.matchMedia("(max-width:899px)").matches)window.scrollTo(0,0)}
-function pickCat(k){treeCat=S.tc[k].n;treeBrand=null;treeView="list";treeSel=null;
-  treePane=(catObj(treeCat).ub&&catBrands(treeCat).length)?"brands":"items";
+function pickCat(k){var _n=S.tc[k].n;treeBrand=null;treeView="list";treeSel=null;
+  if(treeCat===_n&&k>=0){treeCat=null;treePane="cats"}else{treeCat=_n;treePane=(catBrands(treeCat).length)?"cats":"items"}
   render();treeScrollTop()}
 function treeBackFromItems(){if(treeBrand){treeBrand=null;treePane="brands"}else{treePane="cats"}treeView="list";treeSel=null;render();treeScrollTop()}
 function pickBrand(j){treeBrand=catBrands(treeCat)[j];treeView="list";treeSel=null;treePane="items";render();treeScrollTop()}
@@ -4756,11 +4757,11 @@ function treePhone(){
       ${itemsTable(rows,"لا توجد أصناف في هذا القسم بعد. اضغط + صنف جديد.")}
       ${treeActions(n)}</div>`;
   }
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">الأقسام والبراندات</h3><button class="b sm" onclick="addCat()">+ قسم</button></div>${S.tc.map((c,k)=>`<div class="brand" onclick="pickCat(${k})"><span class="lg">${c.n.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2)}</span><span class="n">${c.n}</span><span class="c">${catItems(c.n).length} صنف</span></div>`).join("")}<p class="note hint">اضغط على قسم لعرض أصنافه وموديلاته.</p></div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">الأقسام والبراندات</h3><button class="b sm" onclick="addCat()">+ قسم</button></div>${S.tc.map((c,k)=>{const _bs=catBrands(c.n),_op=(c.n==treeCat);return `<div class="brand ${_op&&!treeBrand?"on":""}" tabindex="0" role="button" aria-expanded="${_op&&_bs.length?"true":"false"}" onclick="pickCat(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCat(${k})}"><span class="lg">${c.n.replace(/[^A-Za-z\u0600-\u06FF0-9]/g,"").slice(0,2)}</span><span class="n">${c.n}</span><span class="c">${catItems(c.n).length} صنف${_bs.length?" · "+_bs.length+" براند":""}</span><span class="cv">${_bs.length?(_op?"▾":"▸"):""}</span></div>`+(_op&&_bs.length?_bs.map((b,j)=>`<div class="brand sub ${b==treeBrand?"on":""}" tabindex="0" role="button" aria-pressed="${b==treeBrand?"true":"false"}" onclick="pickBrand(${j})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickBrand(${j})}">${logo(b)}<span class="n">${b}</span><span class="c">${catItems(c.n).filter(i=>i.brand==b).length} موديل</span></div>`).join(""):"")}).join("")}<p class="note hint">اضغط على قسم لعرض برانداته، وعلى براند لعرض موديلاته.</p></div>`;
 }
 function catPane(n){const c=catObj(n),its=catItems(n),bs=catBrands(n);
  const bar=`<div class="ap"><span class="lbl">${n}</span>${c.ub?`<button class="b sm" onclick="addBrandTo()">+ براند</button>`:""}<button class="b sm" onclick="newItem()">+ ${n=="تكييفات"?"تكييف":"صنف"} جديد</button><button class="b s sm" onclick="if(treeSel&&by(treeSel)&&tcOf(by(treeSel))==treeCat)openItem(treeSel);else toast('اختار صنف الأول')">فتح / تعديل</button><button class="b s sm" onclick="renCat()">إعادة تسمية القسم</button><button class="b s sm" onclick="delCat()">حذف القسم</button></div>`;
- if(bs.length>1)return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${bs.length} براند · ${its.length} صنف · اضغط على براند لعرض موديلاته</span></div><table class="sl"><tr><th>البراند</th><th>عدد الموديلات</th><th>إجمالي المخزون</th></tr>${bs.map((b,j)=>`<tr style="cursor:pointer" onclick="pickBrand(${j})"><td><div class="row" style="margin:0">${logo(b)}<b>${b}</b></div></td><td>${its.filter(i=>i.brand==b).length}</td><td>${its.filter(i=>i.brand==b).reduce((a,i)=>a+stock(i),0)}</td></tr>`).join("")||'<tr><td colspan=3 class="note">لا توجد براندات في هذا القسم بعد. اضغط + براند.</td></tr>'}</table></div>`;
+ if(bs.length>1)return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${bs.length} براند · ${its.length} صنف · ${its.reduce((a,i)=>a+stock(i),0)} وحدة في المخزن</span></div><p class="note">اختار براند من القائمة على اليمين، وهتظهر موديلاته هنا.</p></div>`;
  return bar+`<div class="card"><div class="row"><h3 style="margin:0">${n}</h3><span class="note hint">${its.length} صنف · قسم بدون براندات، الأصناف تظهر مباشرة · دبل كليك على الصنف لفتح صفحة التعديل</span></div>${itemsTable(its,"لا توجد أصناف في هذا القسم بعد. اضغط + صنف جديد.")}</div>`}
 async function delBrand(b){
   if(!guard('act_item_del'))return;
@@ -6537,8 +6538,8 @@ else go(H)}
     var size=data?Math.round(data.length/1024):0;
     body.innerHTML=''+
       '<p style="margin:0 0 12px;color:#6c6c74;font-size:13px;line-height:1.7">'+
-      T('كل بيانات المحل محفوظة في المتصفح على الجهاز ده بس. لو مسحت بيانات المتصفح أو غيّرت الجهاز، البيانات تروح. نزّل نسخة كل يوم آخر الشغل.',
-        'All shop data lives in this browser on this device only. Clearing the browser or switching devices loses it. Download a copy at the end of each day.')+'</p>'+
+      T('داتا المحل محفوظة في السحابة ومتزامنة مع كل الأجهزة، وفيه نسخة على الجهاز ده عشان يشتغل من غير نت. الملف اللي بتنزّله من هنا نسخة إضافية بتحتفظ بيها بنفسك — نزّل واحدة آخر كل يوم.',
+        'The shop data lives in the cloud and syncs across devices, with a copy on this device so it keeps working without internet. The file you download here is an extra backup you keep yourself — download one at the end of each day.')+'</p>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px">'+
       '<button type="button" id="aqlv27dl" style="min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#17171a;color:#fff;font:600 13.5px inherit">'+T('تنزيل نسخة الآن','Download a copy now')+'</button>'+
       '<label style="display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid #e4e4e7;border-radius:12px;cursor:pointer;font:500 13.5px inherit">'+
@@ -8353,6 +8354,12 @@ header .logo img,header .logo .lr img{width:64px!important;height:30px!important
   document.addEventListener('click',function(){setTimeout(tick,60)},true);
 })();
 </script>
+<style id="aql-v236-desk-apps">
+@media (min-width:900px){
+  #fbh .fbh-apps{display:none!important}
+  #aqlmore,#aqlscrim{display:none!important}
+}
+</style>
 <style id="aql-v110-desk">
 #aqrail{display:none}
 @media (min-width:900px){
